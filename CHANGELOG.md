@@ -11,6 +11,10 @@ Format orientiert sich an [Keep a Changelog](https://keepachangelog.com/de/1.0.0
 
 - Mutationstests mit StrykerJS (#498) für die Module, bei denen ein unbemerkter Fehler Zugriff öffnen oder Daten verlieren würde: `mergeData()` und die Löschmarker-Bereinigung in `@nagellacke/core`, im Server Foto-Token und -Zugriff (`photoToken`, `canAccessPhoto()`, `canonicalUsername()`), Re-Auth, Registrierungs-Proof-of-Work, Passkeys, Konto-Mails, Berichtsempfänger und Abbestellung, SSRF-Filter, Bild-Metadaten, Log-Maskierung und Aufbewahrung. Mutanten, die kein Test bemerkt, wurden mit Tests erschlagen (rund 650 Überlebende am Anfang, jetzt 0, 100 % in jedem Modul); wirklich gleichwertige sind mit Begründung im Code ausgenommen. `npm run test:mutation` in `v3/`; in der CI läuft auf Pull Requests ein Job `mutation` (nur die geänderten Dateien des Umfangs, kein Pflicht-Check) und wöchentlich `mutation.yml` über den ganzen Umfang.
 
+### Behoben
+
+- Sicherheit: `@fastify/busboy` von 3.2.2 auf 3.2.7 angehoben (CVE-2026-135275 / GHSA-5mv5-vr5f-hmvr). Bis 3.2.6 blieb eine Multipart-Anfrage ohne Antwort hängen, wenn ihr letzter Teil übersprungen wurde (fehlende oder ungültige `Content-Disposition`, oder über einem Limit) und etwa einen Stream-Puffer groß war; ohne Anmeldung ließ sich so der Server lahmlegen. `@fastify/multipart` 10.1.9 erlaubt `^3.0.0`, daher nur die Lockdatei aktualisiert. Die Foto-Uploads des Servers laufen als JSON und berühren den Parser nicht; ein Regressionstest (`multipartHang.test.ts`) bricht bei einer hängenden Anfrage nach 5 s ab.
+
 ### Geändert
 
 - CI: `claude-review` ist jetzt ein gestaffelter Claude-Review. Agenten mit festem
