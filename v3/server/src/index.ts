@@ -547,7 +547,21 @@ export async function buildApp(options: { logStream?: Writable } = {}): Promise<
   // registered below.
   await app.register(async (photos) => {
     photos.addHook('onRequest', requirePhotoAccess);
-    await photos.register(staticFiles, { root: PHOTOS_DIR, prefix: '/photos/', dotfiles: 'ignore' });
+    await photos.register(staticFiles, {
+      root: PHOTOS_DIR,
+      prefix: '/photos/',
+      dotfiles: 'ignore',
+      // The default is `public, max-age=0`, which lets a shared cache (CDN, reverse
+      // proxy) store an authenticated response and replay it to anyone. These are
+      // private to the credential holder: the browser may keep a copy but has to
+      // revalidate (ETag / Last-Modified -> 304), which re-runs requirePhotoAccess
+      // each time, so revoking a token or a logout-all takes effect. Scoped to this
+      // plugin; the SPA shell and assets below keep their own defaults.
+      cacheControl: false,
+      setHeaders: (res) => {
+        res.header('Cache-Control', 'private, no-cache');
+      },
+    });
   });
 
   // Rate-limit errors (and any other thrown error) are reshaped to the app's
