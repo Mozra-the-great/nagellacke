@@ -27,6 +27,7 @@ Format orientiert sich an [Keep a Changelog](https://keepachangelog.com/de/1.0.0
   und postet. Ersetzt den Lauf des code-review-Plugins.
 - CI: `claude-code-action` in `claude.yml` und `claude-code-review.yml` auf v1.0.284 gepinnt (Dependabot hatte den Review-Workflow still auf v1.0.273 zurückgestuft).
 - Server: `@fastify/static` auf 11.0.0. Die neue Voreinstellung `dotfiles: 'ignore'` (Dateien und Ordner mit führendem Punkt wie `.env` oder `.git` liefert der Server nicht mehr aus, Antwort 404) ist für die Web-App und für `/photos/` jetzt ausdrücklich gesetzt und per Test abgesichert.
+- CI: `claude-code-review.yml` setzt das Orchestrator-Modell als Alias `sonnet` statt als festgepinnte ID `claude-sonnet-5-5`; es folgt damit dem aktuellen Sonnet wie die Agenten unter `.claude/agents/`.
 
 ## [3.7.0] – 2026-11-19
 
