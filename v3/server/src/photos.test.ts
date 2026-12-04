@@ -236,6 +236,120 @@ describe('GET /photos/* access control (#269)', () => {
 });
 
 /**
+ * #515: the auth hook only accepts a flat `<name>.<ext>` on the raw path. It used
+ * to decode with decodeURIComponent while @fastify/static decodes with decodeURI,
+ * so the name that was authorised and the file that was served could differ.
+ */
+describe('GET /photos/* accepts only a flat <name>.<ext> (#515)', () => {
+  const apiKey = () => fs.readFileSync(path.join(process.env.DATA_DIR as string, '.api_key'), 'utf-8').trim();
+
+  async function uploaded(): Promise<{ token: string; filename: string; stem: string; ext: string }> {
+    const { token } = await register(freshUsername());
+    const filename = await uploadPhoto(token);
+    const dot = filename.lastIndexOf('.');
+    return { token, filename, stem: filename.slice(0, dot), ext: filename.slice(dot + 1) };
+  }
+
+  it('still serves the plain upload name', async () => {
+    const { token, filename } = await uploaded();
+    const res = await app.inject({ method: 'GET', url: `/photos/${filename}`, headers: { authorization: `Bearer ${token}` } });
+    expect(res.statusCode).toBe(200);
+    expect(res.rawPayload.equals(PNG_BYTES)).toBe(true);
+  });
+
+  it('answers 404 for subdirectories and encoded slashes, even with a valid credential for the real file', async () => {
+    const { token, filename } = await uploaded();
+    const sess = await mintSessionToken(token);
+    const variants = [
+      `/photos/sub/${filename}`,
+      `/photos//${filename}`,
+      `/photos/sub%2F${filename}`,
+      `/photos/sub%2f${filename}`,
+      `/photos/%2F${filename}`,
+      `/photos/..%2F${filename}`,
+      `/photos/%2e%2e%2f${filename}`,
+      `/photos/.%2F${filename}`,
+      `/photos/..%5C${filename}`,
+      `/photos/sub%5C${filename}`,
+      `/photos/sub/../${filename}x`,
+      `/photos/%252F${filename}`,
+      `/photos/${filename}/`,
+      `/photos/${filename}/extra.png`,
+      `/photos/${filename}%2F`,
+    ];
+    for (const url of variants) {
+      for (const headers of [{ authorization: `Bearer ${token}` }, { 'x-api-key': apiKey() }, {}]) {
+        const res = await app.inject({ method: 'GET', url: url + (Object.keys(headers).length ? '' : `?t=${encodeURIComponent(sess)}`), headers });
+        expect(res.statusCode, `${url} ${JSON.stringify(Object.keys(headers))}`).toBe(404);
+        expect(JSON.parse(res.body), url).toEqual({ error: 'Not found' });
+        expect(res.rawPayload.equals(PNG_BYTES), url).toBe(false);
+      }
+    }
+  });
+
+  it('answers 404 for a percent-encoded spelling of a real name (decodeURI vs decodeURIComponent)', async () => {
+    const { token, filename, stem, ext } = await uploaded();
+    const variants = [
+      `/photos/${stem}%2E${ext}`,            // dot
+      `/photos/${stem}.%70ng`,               // letter in the extension
+      `/photos/%${stem.charCodeAt(0).toString(16).toUpperCase()}${stem.slice(1)}.${ext}`, // first char
+      `/photos/${filename}%00`,
+      `/photos/${filename}%20`,
+    ];
+    for (const url of variants) {
+      for (const headers of [{ authorization: `Bearer ${token}` }, { 'x-api-key': apiKey() }]) {
+        const res = await app.inject({ method: 'GET', url, headers });
+        expect(res.statusCode, url).toBe(404);
+        expect(res.rawPayload.equals(PNG_BYTES), url).toBe(false);
+      }
+    }
+  });
+
+  it('never serves a name with malformed percent-encoding (Fastify itself answers 400)', async () => {
+    const { token, filename } = await uploaded();
+    for (const url of [`/photos/${filename}%`, `/photos/%zz${filename}`]) {
+      const res = await app.inject({ method: 'GET', url, headers: { authorization: `Bearer ${token}` } });
+      expect([400, 404], url).toContain(res.statusCode);
+      expect(res.rawPayload.equals(PNG_BYTES), url).toBe(false);
+    }
+  });
+
+  it('answers 404 for dotfiles, non-image extensions, a missing extension and temp files', async () => {
+    const { token, filename, stem } = await uploaded();
+    const variants = [
+      '/photos/.api_key', '/photos/.hidden.png', '/photos/..png', '/photos/..',
+      `/photos/${stem}`, `/photos/${stem}.`, `/photos/${stem}.txt`, `/photos/${stem}.PNG`, `/photos/${stem}.json`,
+      `/photos/${filename}.tmp`, '/photos/photo_owners.json', '/photos/photo_metadata.json',
+      `/photos/${filename};x`, `/photos/${filename}\\x`,
+    ];
+    for (const url of variants) {
+      for (const headers of [{ authorization: `Bearer ${token}` }, { 'x-api-key': apiKey() }]) {
+        const res = await app.inject({ method: 'GET', url, headers });
+        expect(res.statusCode, url).toBe(404);
+      }
+    }
+  });
+
+  it('answers 404 before looking at credentials, but keeps 401/403 for a well-formed name', async () => {
+    const { filename } = await uploaded();
+    expect((await app.inject({ method: 'GET', url: '/photos/a%2Fb.png' })).statusCode).toBe(404);
+    expect((await app.inject({ method: 'GET', url: '/photos/a%2Fb.png', headers: { 'x-api-key': 'wrong' } })).statusCode).toBe(404);
+    expect((await app.inject({ method: 'GET', url: `/photos/${filename}` })).statusCode).toBe(401);
+
+    const { token: stranger } = await register(freshUsername());
+    const res = await app.inject({ method: 'GET', url: `/photos/${filename}`, headers: { authorization: `Bearer ${stranger}` } });
+    expect(res.statusCode).toBe(403);
+  });
+
+  it('does not let a per-file token for one photo pass through an encoded variant of another', async () => {
+    const { token, filename } = await uploaded();
+    const sess = await mintSessionToken(token);
+    const res = await app.inject({ method: 'GET', url: `/photos/x%2F..%2F${filename}?t=${encodeURIComponent(sess)}` });
+    expect(res.statusCode).toBe(404);
+  });
+});
+
+/**
  * #343: DELETE /api/photos/:filename had no ownership check at all — any
  * authenticated user could delete any other user's photo just by knowing its
  * (randomly generated, but not otherwise validated) filename.
