@@ -547,7 +547,7 @@ export async function buildApp(options: { logStream?: Writable } = {}): Promise<
   // registered below.
   await app.register(async (photos) => {
     photos.addHook('onRequest', requirePhotoAccess);
-    await photos.register(staticFiles, { root: PHOTOS_DIR, prefix: '/photos/' });
+    await photos.register(staticFiles, { root: PHOTOS_DIR, prefix: '/photos/', dotfiles: 'ignore' });
   });
 
   // Rate-limit errors (and any other thrown error) are reshaped to the app's
@@ -572,10 +572,12 @@ export async function buildApp(options: { logStream?: Writable } = {}): Promise<
     if (request.body === null) request.body = {};
   });
 
-  // Serve web app (built to public/ by install.sh or update/apply)
+  // Serve web app (built to public/ by install.sh or update/apply). dotfiles is
+  // pinned to 'ignore' (404, also the @fastify/static 11 default) so a stray
+  // .env or .git left in public/ can never be served, whatever the default is.
   const publicDir = path.join(process.cwd(), 'public');
   if (fs.existsSync(publicDir)) {
-    await app.register(staticFiles, { root: publicDir, prefix: '/', decorateReply: false });
+    await app.register(staticFiles, { root: publicDir, prefix: '/', decorateReply: false, dotfiles: 'ignore' });
   }
 
   // ── Auth helpers ──────────────────────────────────────────────────────────────
