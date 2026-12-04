@@ -489,6 +489,12 @@ describe('unknown /photos/* paths are 404, not the SPA shell (#435)', () => {
     fs.writeFileSync(path.join(webRoot, 'public', 'index.html'), SHELL);
     fs.writeFileSync(path.join(webRoot, 'public', 'assets', 'app.js'), 'console.log("asset-435");');
     fs.writeFileSync(path.join(webRoot, 'secret.txt'), SECRET);
+    // Dotfiles that must never be served (@fastify/static 11 default, pinned in index.ts).
+    fs.writeFileSync(path.join(webRoot, 'public', '.env'), 'DOTFILE_SECRET=sentinel-dotfile');
+    fs.mkdirSync(path.join(webRoot, 'public', '.git'), { recursive: true });
+    fs.writeFileSync(path.join(webRoot, 'public', '.git', 'config'), 'sentinel-dotfile');
+    fs.mkdirSync(path.join(webRoot, 'public', '.well-known'), { recursive: true });
+    fs.writeFileSync(path.join(webRoot, 'public', '.well-known', 'security.txt'), 'sentinel-dotfile');
   });
 
   // Declared after the file-level beforeEach, which already built `app`; the
@@ -626,6 +632,27 @@ describe('unknown /photos/* paths are 404, not the SPA shell (#435)', () => {
     const asset = await app.inject({ method: 'GET', url: '/assets/app.js' });
     expect(asset.statusCode).toBe(200);
     expect(asset.body).toContain('asset-435');
+  });
+
+  it('does not serve dotfiles or dot-directories from the web root', async () => {
+    for (const url of ['/.env', '/.git/config', '/.well-known/security.txt', '/assets/../.env', '/%2eenv', '/%2e%2e/secret.txt']) {
+      const res = await app.inject({ method: 'GET', url });
+      expect(res.body, url).not.toContain('sentinel-dotfile');
+      expect(res.body, url).not.toContain(SECRET);
+      // Either the SPA shell (fallback) or an error; never the file content.
+      expect([200, 400, 403, 404], url).toContain(res.statusCode);
+      if (res.statusCode === 200) expect(res.body, url).toBe(SHELL);
+    }
+  });
+
+  it('does not serve a dotfile that sits in the photo directory, even to a valid X-Api-Key', async () => {
+    const dir = process.env.DATA_DIR as string;
+    const photosDir = path.join(dir, 'photos');
+    fs.mkdirSync(photosDir, { recursive: true });
+    fs.writeFileSync(path.join(photosDir, '.hidden.png'), 'sentinel-dotfile');
+    const res = await app.inject({ method: 'GET', url: '/photos/.hidden.png', headers: { 'x-api-key': apiKey() } });
+    expect(res.body).not.toContain('sentinel-dotfile');
+    expect([403, 404]).toContain(res.statusCode);
   });
 
   it('still answers 404 JSON for an unknown /api/* route (#67)', async () => {
