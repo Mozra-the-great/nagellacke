@@ -635,6 +635,8 @@ describe('unknown /photos/* paths are 404, not the SPA shell (#435)', () => {
   });
 
   it('does not serve dotfiles or dot-directories from the web root', async () => {
+    // inject() normalises `..` before routing, so the traversal URLs here only prove the
+    // normalised form is not served; raw traversal is rejected by @fastify/static itself.
     for (const url of ['/.env', '/.git/config', '/.well-known/security.txt', '/assets/../.env', '/%2eenv', '/%2e%2e/secret.txt']) {
       const res = await app.inject({ method: 'GET', url });
       expect(res.body, url).not.toContain('sentinel-dotfile');
