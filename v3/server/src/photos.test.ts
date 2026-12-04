@@ -236,6 +236,45 @@ describe('GET /photos/* access control (#269)', () => {
 });
 
 /**
+ * #514: photos sit behind requirePhotoAccess, so a shared cache must never store
+ * them. The static handler's default (`public, max-age=0`) allowed exactly that.
+ */
+describe('GET /photos/* Cache-Control (#514)', () => {
+  it('serves photos as private, no-cache for every credential type', async () => {
+    const { token } = await register(freshUsername());
+    const filename = await uploadPhoto(token);
+    const t = await mintSessionToken(token);
+
+    for (const res of [
+      await app.inject({ method: 'GET', url: `/photos/${filename}`, headers: { authorization: `Bearer ${token}` } }),
+      await app.inject({ method: 'GET', url: `/photos/${filename}?t=${encodeURIComponent(t)}` }),
+      await app.inject({ method: 'HEAD', url: `/photos/${filename}?t=${encodeURIComponent(t)}` }),
+    ]) {
+      expect(res.statusCode).toBe(200);
+      expect(res.headers['cache-control']).toBe('private, no-cache');
+      expect(res.headers['etag']).toBeTruthy();
+    }
+  });
+
+  it('keeps the header on a 304 revalidation, which still has to pass the auth hook', async () => {
+    const { token } = await register(freshUsername());
+    const filename = await uploadPhoto(token);
+    const headers = { authorization: `Bearer ${token}` };
+    const first = await app.inject({ method: 'GET', url: `/photos/${filename}`, headers });
+    const etag = first.headers['etag'] as string;
+    expect(etag).toBeTruthy();
+
+    const revalidated = await app.inject({ method: 'GET', url: `/photos/${filename}`, headers: { ...headers, 'if-none-match': etag } });
+    expect(revalidated.statusCode).toBe(304);
+    expect(revalidated.headers['cache-control']).toBe('private, no-cache');
+
+    // Without a credential the same conditional request must not get a 304.
+    const anonymous = await app.inject({ method: 'GET', url: `/photos/${filename}`, headers: { 'if-none-match': etag } });
+    expect(anonymous.statusCode).toBe(401);
+  });
+});
+
+/**
  * #343: DELETE /api/photos/:filename had no ownership check at all — any
  * authenticated user could delete any other user's photo just by knowing its
  * (randomly generated, but not otherwise validated) filename.
@@ -632,6 +671,8 @@ describe('unknown /photos/* paths are 404, not the SPA shell (#435)', () => {
     const asset = await app.inject({ method: 'GET', url: '/assets/app.js' });
     expect(asset.statusCode).toBe(200);
     expect(asset.body).toContain('asset-435');
+    // The photo-only Cache-Control (#514) must not leak into the SPA assets.
+    expect(asset.headers['cache-control']).not.toContain('private');
   });
 
   it('does not serve dotfiles or dot-directories from the web root', async () => {
