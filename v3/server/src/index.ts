@@ -667,15 +667,23 @@ export async function buildApp(options: { logStream?: Writable } = {}): Promise<
     }
   }
 
-  /** The filename part of a /photos/<name> URL, or null if it isn't one. */
+  /** A flat photo path: one segment, `[A-Za-z0-9_-]` first, then `[A-Za-z0-9_.-]`, image extension. */
+  const PHOTO_PATH = /^\/photos\/([A-Za-z0-9_-][A-Za-z0-9_.-]*\.(?:png|jpe?g|webp|gif))$/;
+
+  /**
+   * The filename of a /photos/<name> URL, or null if the path is anything but a
+   * flat `<name>.<ext>` (#515). Judged on the raw, undecoded path: no
+   * subdirectories, no percent-encoding at all, no leading dot, image extensions
+   * only. That is every name the server produces (`<uuid>.<ext>`), and it closes a
+   * decoding mismatch - this hook used to run decodeURIComponent, while
+   * @fastify/static resolves the file with decodeURI, which leaves %2F, %3F, %23
+   * etc. encoded. With a single, decode-free interpretation the name that is
+   * authorised is byte for byte the name that is looked up on disk.
+   */
   function requestedPhotoName(rawUrl: string): string | null {
     const pathOnly = rawUrl.split('?')[0];
-    if (!pathOnly.startsWith('/photos/')) return null;
-    try {
-      return decodeURIComponent(pathOnly.slice('/photos/'.length));
-    } catch {
-      return null;   // malformed percent-encoding
-    }
+    const match = PHOTO_PATH.exec(pathOnly);
+    return match ? match[1] : null;
   }
 
   /**
@@ -698,6 +706,12 @@ export async function buildApp(options: { logStream?: Writable } = {}): Promise<
    * before @fastify/static gets a chance to stream the file.
    */
   async function requirePhotoAccess(request: FastifyRequest, reply: FastifyReply) {
+    // A path that cannot name a stored photo is a plain 404 whatever the
+    // credential, answered before any of them is looked at (same body as the
+    // not-found handler, so it does not reveal which names exist).
+    if (requestedPhotoName(request.url) === null) {
+      return reply.code(404).send({ error: 'Not found' });
+    }
     const unauthorized = () => reply.code(401).send({ error: 'Unauthorized' });
     const forbidden = () => reply.code(403).send({ error: 'Kein Zugriff auf dieses Foto' });
     const mayRead = (username: string) => {
