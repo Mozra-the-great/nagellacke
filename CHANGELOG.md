@@ -14,6 +14,7 @@ Format orientiert sich an [Keep a Changelog](https://keepachangelog.com/de/1.0.0
 ### Behoben
 
 - Sicherheit: `@fastify/busboy` von 3.2.2 auf 3.2.7 angehoben (CVE-2026-135275 / GHSA-5mv5-vr5f-hmvr). Bis 3.2.6 blieb eine Multipart-Anfrage ohne Antwort hängen, wenn ihr letzter Teil übersprungen wurde (fehlende oder ungültige `Content-Disposition`, oder über einem Limit) und etwa einen Stream-Puffer groß war; ohne Anmeldung ließ sich so der Server lahmlegen. `@fastify/multipart` 10.1.9 erlaubt `^3.0.0`, daher nur die Lockdatei aktualisiert. Die Foto-Uploads des Servers laufen als JSON und berühren den Parser nicht; ein Regressionstest (`multipartHang.test.ts`) bricht bei einer hängenden Anfrage nach 5 s ab.
+- Sicherheit: `minimatch` im Lockfile von 11.0.4 auf 11.0.10 angehoben (`npm audit` meldete hohe Schwere; das Lockfile war außerdem inkonsistent, `glob` 14.0.7 verlangt `^11.0.5`). Betroffen ist nur ein transitiver Build-Baum (`@fastify/static` → `glob`, Stryker); kein Verhaltensunterschied (#513).
 
 ### Geändert
 
