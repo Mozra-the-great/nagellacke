@@ -50,3 +50,5 @@ Debian/Ubuntu mit Node.js 24+, danach erreichbar unter `http://SERVER-IP:3000`.
 ## Lizenz
 
 GNU General Public License v3.0 — siehe [LICENSE](LICENSE).
+
+<!-- crv1 throwaway test, do not merge -->
