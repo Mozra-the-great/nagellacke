@@ -654,7 +654,7 @@ export async function buildApp(options: { logStream?: Writable } = {}): Promise<
   }
 
   /** A flat photo path: one segment, `[A-Za-z0-9_-]` first, then `[A-Za-z0-9_.-]`, image extension. */
-  const PHOTO_PATH = /^\/photos\/([A-Za-z0-9_-][A-Za-z0-9_.-]*\.(?:png|jpe?g|webp|gif))$/i;
+  const PHOTO_PATH = /^\/photos\/([A-Za-z0-9_-][A-Za-z0-9_.-]*\.(?:png|jpe?g|webp|gif))$/;
 
   /**
    * The filename of a /photos/<name> URL, or null if the path is anything but a

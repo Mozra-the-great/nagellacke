@@ -318,7 +318,7 @@ describe('GET /photos/* accepts only a flat <name>.<ext> (#515)', () => {
     const { token, filename, stem } = await uploaded();
     const variants = [
       '/photos/.api_key', '/photos/.hidden.png', '/photos/..png', '/photos/..',
-      `/photos/${stem}`, `/photos/${stem}.`, `/photos/${stem}.txt`, `/photos/${stem}.json`,
+      `/photos/${stem}`, `/photos/${stem}.`, `/photos/${stem}.txt`, `/photos/${stem}.PNG`, `/photos/${stem}.json`,
       `/photos/${filename}.tmp`, '/photos/photo_owners.json', '/photos/photo_metadata.json',
       `/photos/${filename};x`, `/photos/${filename}\\x`,
     ];
