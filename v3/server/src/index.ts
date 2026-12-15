@@ -456,6 +456,26 @@ function httpsGet(url: string): Promise<string> {
   });
 }
 
+export interface ServerTimeouts {
+  /** Longest time (ms) a client may take to deliver one complete request, headers and body. */
+  requestTimeout: number;
+  /** Longest time (ms) a socket may sit idle (nothing read or written) before it is closed. */
+  connectionTimeout: number;
+  /** How often (ms) node looks for requests past requestTimeout; its default of 30 s would stretch the limit by up to that much. */
+  checkInterval: number;
+}
+
+/**
+ * Defence against slow-body denial of service (CVE-2026-135218, fastify < 5.12.9;
+ * the timeouts are still the right limit after the fix). The biggest body is a
+ * photo upload at bodyLimit 15 MiB: 120 s is enough for it at about 1 Mbit/s, so a
+ * slow mobile uplink still gets through, while a connection that never finishes
+ * its body is cut off instead of holding memory for good. A socket that sends
+ * or receives nothing for 120 s is closed too; no route is meant to hold a response back
+ * that long on purpose (AI jobs are queued and polled, the update apply answers first).
+ */
+export const SERVER_TIMEOUTS: ServerTimeouts = { requestTimeout: 120_000, connectionTimeout: 120_000, checkInterval: 5_000 };
+
 /**
  * Builds and configures the Fastify instance (plugins, auth helpers, every
  * route) without binding a port or starting any background interval. Split
@@ -464,7 +484,9 @@ function httpsGet(url: string): Promise<string> {
  * because moving them into buildApp() would leave dangling timers/open
  * handles behind every test that calls this function.
  */
-export async function buildApp(options: { logStream?: Writable } = {}): Promise<FastifyInstance> {
+export async function buildApp(
+  options: { logStream?: Writable; timeouts?: Partial<ServerTimeouts> } = {},
+): Promise<FastifyInstance> {
   // Must run before any request is served (#87, #173, #352, #353, #445). The username
   // migration goes first: the others look users and their data dirs up by name. It throws
   // (and the server does not start) when existing accounts collide case-insensitively.
@@ -488,7 +510,23 @@ export async function buildApp(options: { logStream?: Writable } = {}): Promise<
   // travel in it, so the logger masks credential-like query parameters (#450,
   // see logRedact.ts). A test passes logStream to capture and inspect the lines.
   const logLevel = options.logStream ? 'info' : process.env.VITEST ? 'silent' : 'info';
-  const app = Fastify({ trustProxy, logger: buildLoggerOptions(logLevel, options.logStream) });
+  // Fastify keeps every chunk of a request body in memory until the body is
+  // complete (bodyLimit counts bytes, not chunks), and requestTimeout and
+  // connectionTimeout both default to 0 = never. A client trickling a body in
+  // one-byte chunks therefore costs the server far more memory than it sends
+  // (CVE-2026-135218), so both are bounded here. See SERVER_TIMEOUTS.
+  const timeouts: ServerTimeouts = { ...SERVER_TIMEOUTS, ...options.timeouts };
+  const app = Fastify({
+    trustProxy,
+    requestTimeout: timeouts.requestTimeout,
+    connectionTimeout: timeouts.connectionTimeout,
+    // node requires headersTimeout <= requestTimeout and otherwise does not enforce the latter.
+    http: {
+      connectionsCheckingInterval: timeouts.checkInterval,
+      headersTimeout: Math.min(60_000, timeouts.requestTimeout),
+    },
+    logger: buildLoggerOptions(logLevel, options.logStream),
+  });
 
   // @fastify/cors defaults `methods` to the literal string 'GET,HEAD,POST' — it
   // does not reflect the routes actually registered. Every preflight therefore
