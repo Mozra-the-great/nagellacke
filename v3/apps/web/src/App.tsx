@@ -23,11 +23,11 @@ import { accountRouteForHash } from './utils/account';
 import { refreshInstanceConfig, useInstanceConfig, useInstanceConfigLoaded, introGateVisible, brandingLogoSrc, DEFAULT_NAME, DEFAULT_TITLE } from './utils/instance';
 import { clearPhotoToken } from './utils/photoToken';
 import type { Role } from './utils/auth';
+import MainNav from './components/MainNav';
+import type { NavItem, Tab } from './components/MainNav';
 import styles from './App.module.css';
 
-type Tab = 'collection' | 'cart' | 'stickers' | 'diary' | 'stats' | 'settings' | 'admin';
-
-const BASE_NAV_ITEMS: { id: Tab; label: string }[] = [
+const BASE_NAV_ITEMS: NavItem[] = [
   { id: 'collection', label: '◈ Nagellack' },
   { id: 'stickers',   label: '◈ Sticker' },
   { id: 'diary',      label: '◈ Tagebuch' },
@@ -169,24 +169,12 @@ export default function App() {
           )}
         </div>
         {!hideAppChrome && (
-        <nav className={styles.navRow}>
-          {navItems.map(({ id, label }) => (
-            <button
-              key={id}
-              className={`${styles.navBtn} ${tab === id ? styles.navBtnActive : ''} ${id === 'settings' ? styles.navBtnSettings : ''}`}
-              onClick={() => { setTab(id); if (onStandalonePage) leaveLegal(); }}
-            >
-              {id === 'settings' && appData.syncError && (
-                <span
-                  className={styles.syncErrorDot}
-                  title={`Sync-Fehler: ${appData.syncError}`}
-                  aria-label="Sync-Fehler"
-                />
-              )}
-              {label}
-            </button>
-          ))}
-        </nav>
+        <MainNav
+          items={navItems}
+          current={onStandalonePage ? null : tab}
+          onSelect={(id) => { setTab(id); if (onStandalonePage) leaveLegal(); }}
+          syncError={appData.syncError}
+        />
         )}
       </header>
 

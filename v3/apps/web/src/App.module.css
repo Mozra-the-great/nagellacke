@@ -70,54 +70,6 @@
   letter-spacing: 2px;
 }
 
-.navRow {
-  display: flex;
-  justify-content: flex-end;
-  gap: 6px;
-  flex-wrap: wrap;
-  padding: 10px 0 12px;
-}
-
-.navBtn {
-  padding: 7px 16px;
-  font-size: 11px;
-  letter-spacing: 2px;
-  text-transform: uppercase;
-  white-space: nowrap;
-  font-family: var(--font-body);
-  border-radius: 20px;
-  border: 1px solid rgba(255,255,255,0.18);
-  background: transparent;
-  color: rgba(255,255,255,0.70);
-  transition: all 0.2s;
-}
-
-.navBtnActive {
-  background: rgba(255,255,255,0.1);
-  border-color: rgba(255,255,255,0.4);
-  color: white;
-}
-
-.navBtn:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
-}
-
-.navBtnSettings {
-  position: relative;
-}
-
-.syncErrorDot {
-  position: absolute;
-  top: 4px;
-  right: 4px;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: #ff4d4d;
-  display: block;
-}
-
 .main {
   flex: 1;
 }
@@ -139,15 +91,6 @@
   .titleArea { padding: 12px 0 6px; }
   .appTitle { font-size: clamp(24px, 6vw, 34px); }
   .appSubtitle { display: none; }
-  .navBtn {
-    padding: 8px 10px;
-    min-height: 44px;
-    font-size: 10px;
-    letter-spacing: 1px;
-  }
-  .navRow {
-    justify-content: flex-start;
-  }
 }
 
 /* Public instance, working without an account (#324 S16): a standing reminder that

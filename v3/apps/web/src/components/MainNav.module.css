@@ -1,0 +1,106 @@
+.navRow {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 10px 0 12px;
+}
+
+.navBtn {
+  --nav-pad-x: 16px;
+  position: relative;
+  padding: 7px var(--nav-pad-x);
+  font-size: 11px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  white-space: nowrap;
+  font-family: var(--font-body);
+  border-radius: 20px;
+  border: 1px solid rgba(255,255,255,0.18);
+  background: transparent;
+  color: rgba(255,255,255,0.70);
+  transition: background-color 0.2s, border-color 0.2s, color 0.2s;
+}
+
+.navBtn:hover {
+  border-color: rgba(255,255,255,0.4);
+  color: white;
+}
+
+/* Current section (#527). It used to be told apart only by a 10 % white tint and a
+   lighter border. Now four cues at once, so it does not rest on colour alone
+   (WCAG 1.4.1): a solid white outline and a 2px white bar under the label, both
+   about 20:1 against the header and 13:1 against the pill's own tint, far
+   above the 3:1 WCAG 1.4.11 asks of a state indicator; bold text; and a stronger
+   tint. The bar and outline are fixed white rather than --md-primary, because an
+   instance's branding may set the accent to any colour, including a dark one.
+   The bar is drawn as a border, which forced-colors mode keeps (it repaints
+   backgrounds). Styled by the attribute, not a class, so what assistive tech is
+   told and what is shown come from the same place. */
+.navBtn[aria-current="page"] {
+  background: rgba(255,255,255,0.16);
+  border-color: #fff;
+  color: #fff;
+  font-weight: 600;
+}
+
+.navBtn[aria-current="page"]::after {
+  content: '';
+  position: absolute;
+  left: var(--nav-pad-x);
+  right: var(--nav-pad-x);
+  top: calc(50% + 0.8em);
+  border-top: 2px solid currentColor;
+  border-radius: 1px;
+}
+
+/* The bold weight would widen the active button and shift every button after it on
+   each switch. A hidden bold copy of the label reserves the wider width up front. */
+.navLabel {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.navLabel::after {
+  content: attr(data-label);
+  font-weight: 600;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  user-select: none;
+  pointer-events: none;
+}
+
+.navBtn:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.syncErrorDot {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #ff4d4d;
+  display: block;
+}
+
+@media (max-width: 600px) {
+  .navBtn {
+    --nav-pad-x: 10px;
+    padding: 8px var(--nav-pad-x);
+    min-height: 44px;
+    font-size: 10px;
+    letter-spacing: 1px;
+  }
+  .navRow {
+    justify-content: flex-start;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .navBtn { transition: none; }
+}
