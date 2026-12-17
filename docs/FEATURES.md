@@ -22,7 +22,7 @@ full pass.
 - [ ] `WEB-NAV-01` App loads to the "Nagellack" (Collection) tab by default.
 - [ ] `WEB-NAV-02` Header subtitle shows correct "N vorhanden · N Flasche(n) gesamt" counts (owned polishes only, respects `count` multiplier).
 - [ ] `WEB-NAV-03` Nav bar switches between the 6 base tabs: Nagellack, Sticker, Tagebuch, Einkaufswagen, Statistiken, Mehr — each renders its page without losing app state.
-- [ ] `WEB-NAV-04` Active tab is visually highlighted.
+- [ ] `WEB-NAV-04` Active tab is highlighted by more than colour: white outline, white bar under the label, bold text (no layout shift when switching), and carries `aria-current="page"` (#527); on a standalone page (Impressum, Datenschutz, mail link) no tab carries it. Nav component: `components/MainNav.tsx`.
 - [ ] `WEB-NAV-05` A red/error dot appears on the "Mehr" (Settings) tab when `syncError` is set; hover/title shows the error text.
 - [ ] `WEB-NAV-06` A global snackbar (bottom) appears after delete actions across all pages, with "Rückgängig" (undo) and a dismiss (✕) button; auto-dismisses after 3s and commits the pending action (e.g. server-side photo cleanup) at that point.
 - [ ] `WEB-NAV-07` Triggering a second delete while a snackbar is showing replaces the first snackbar and commits (not discards) the first item's pending cleanup.
