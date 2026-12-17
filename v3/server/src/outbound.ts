@@ -6,7 +6,7 @@
  * release check) is a fixed https host in the source. A configurable target
  * lets whoever sets it make the server talk to addresses only the server can
  * reach: the Docker network, the cloud metadata service (169.254.169.254), LAN
- * and Tailnet hosts.
+ * and CGNAT (VPN overlay) hosts.
  *
  * Three layers, in this order of authority:
  *  1. `guardedFetch` — the one that counts. https only, no credentials in the
