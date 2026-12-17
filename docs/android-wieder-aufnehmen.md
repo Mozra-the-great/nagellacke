@@ -31,7 +31,7 @@ GitHub-Actions-Secrets im Repo (vom Release-Workflow gelesen):
 - `KEY_ALIAS`
 - `KEY_PASSWORD`
 
-Der Release-Keystore selbst liegt **lokal auf Moritz' Entwicklungsrechner** unter
+Der Release-Keystore selbst liegt **lokal auf dem Entwicklungsrechner des Maintainers** unter
 `%USERPROFILE%\keystores\nagellacke-release.jks` (daneben eine `nagellacke-release-CREDENTIALS.txt`).
 Das ist die einzige Kopie außerhalb der GitHub-Secrets — **sichern, nicht neu erzeugen**: Mit einem neuen
 Keystore ließen sich bestehende Installationen und ein späterer Play-Store-Eintrag nicht mehr

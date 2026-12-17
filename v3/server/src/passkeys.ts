@@ -7,7 +7,7 @@
  * The relying party is derived from the App-URL (#324 S17), optionally narrowed to a
  * parent domain by the panel's `webauthnRpId`. WebAuthn only works in a secure context,
  * so an http:// App-URL other than localhost yields no relying party at all: a LAN
- * install under http://192.168.x.x cannot use passkeys and keeps TOTP (#221).
+ * install under a plain http:// LAN address cannot use passkeys and keeps TOTP (#221).
  */
 
 export interface RelyingParty {

@@ -49,7 +49,7 @@ const BLOCKED_V4: readonly V4Range[] = [
   // Stryker disable next-line StringLiteral: equivalent mutant - v4ToInt('') is null, which the arithmetic below reads as 0, the same as the real base address 0.0.0.0
   ['0.0.0.0', 8],        // "this network", includes 0.0.0.0 (reaches localhost on Linux)
   ['10.0.0.0', 8],       // RFC 1918
-  ['100.64.0.0', 10],    // CGNAT / Tailscale
+  ['100.64.0.0', 10],    // CGNAT (RFC 6598)
   ['127.0.0.0', 8],      // loopback
   ['169.254.0.0', 16],   // link-local, cloud metadata
   ['172.16.0.0', 12],    // RFC 1918

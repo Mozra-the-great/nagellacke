@@ -590,13 +590,13 @@ describe('Hardening item 3: account-scoped TOTP lockout, independent of challeng
     const finalLoginRes = await app.inject({
       method: 'POST', url: '/api/auth/login',
       payload: { username, password: 'correct-horse-battery' },
-      remoteAddress: '10.0.0.99',
+      remoteAddress: '198.51.100.99',
     });
     const { challengeToken: finalChallenge } = finalLoginRes.json() as { challengeToken: string };
     const finalVerifyRes = await app.inject({
       method: 'POST', url: '/api/auth/login/verify',
       payload: { challengeToken: finalChallenge, code: codeFor(secret) },
-      remoteAddress: '10.0.0.99',
+      remoteAddress: '198.51.100.99',
     });
     expect(finalVerifyRes.statusCode).toBe(401);
     expect(finalVerifyRes.json().error).toBe('Konto vorübergehend gesperrt — zu viele Fehlversuche');

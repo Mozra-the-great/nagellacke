@@ -140,8 +140,8 @@ describe('unsubscribeLinks and the RFC 8058 headers', () => {
   });
 
   it('omits the one-click header for plain http (RFC 8058 needs https) but keeps the link', () => {
-    const l = unsubscribeLinks('http://192.168.0.5:3000', SECRET, 'anna', FRIEND)!;
-    expect(l.headers['List-Unsubscribe']).toMatch(/^<http:\/\/192\.168\.0\.5:3000\/api\/reports\/unsubscribe\?token=/);
+    const l = unsubscribeLinks('http://192.0.2.5:3000', SECRET, 'anna', FRIEND)!;
+    expect(l.headers['List-Unsubscribe']).toMatch(/^<http:\/\/192\.0\.2\.5:3000\/api\/reports\/unsubscribe\?token=/);
     expect(l.headers).not.toHaveProperty('List-Unsubscribe-Post');
   });
 

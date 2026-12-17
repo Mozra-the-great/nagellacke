@@ -42,7 +42,7 @@ funktioniert dort nicht** und wird deshalb auch nicht angeboten. Die App zeigt
 stattdessen an, dass dieses Deployment über das Image aktualisiert wird; neue
 Versionen erkennt sie trotzdem.
 
-Welche App-Version dort läuft, ist **fest gepinnt** (Release-Tag oder Commit) und wird im Infrastruktur-Repo `homelab-infra` verwaltet; ein Update ist dort eine bewusste Änderung dieses Pins, nicht ein Pull von `main`. Wer das Image selbst betreibt, baut es aus dem gewünschten Stand neu (`docker compose up -d --build`).
+Welche App-Version dort läuft, ist **fest gepinnt** (Release-Tag oder Commit) und wird außerhalb dieses Repos im Deployment verwaltet; ein Update ist dort eine bewusste Änderung dieses Pins, nicht ein Pull von `main`. Wer das Image selbst betreibt, baut es aus dem gewünschten Stand neu (`docker compose up -d --build`).
 
 Die Daten liegen im Volume (`DATA_DIR=/data`) und bleiben davon unberührt.
 

@@ -72,7 +72,7 @@ describe('relying party (#228)', () => {
     expect(resolveRelyingParty('https://app.example.de')).toEqual({ rpId: 'app.example.de', origin: 'https://app.example.de' });
     expect(resolveRelyingParty('https://app.example.de', 'example.de')).toEqual({ rpId: 'example.de', origin: 'https://app.example.de' });
     expect(resolveRelyingParty('http://localhost:4173')).toEqual({ rpId: 'localhost', origin: 'http://localhost:4173' });
-    expect(resolveRelyingParty('http://192.168.1.5:3001')).toBe('insecure');
+    expect(resolveRelyingParty('http://192.0.2.5:3001')).toBe('insecure');
     expect(resolveRelyingParty('https://app.example.de', 'other.de')).toBe('rp-id-mismatch');
     // A suffix match has to fall on a label boundary.
     expect(resolveRelyingParty('https://evilexample.de', 'example.de')).toBe('rp-id-mismatch');
@@ -177,7 +177,7 @@ describe('passkey routes (#228)', () => {
   });
 
   it('is unavailable without https, and says why', async () => {
-    const { app } = await createTestApp('http://192.168.1.5:3001');
+    const { app } = await createTestApp('http://192.0.2.5:3001');
     const token = await register(app, 'anna');
     expect((await app.inject({ method: 'GET', url: '/api/auth/registration-status' })).json()).toMatchObject({ passkeys: false });
     const res = await app.inject({ method: 'POST', url: '/api/auth/passkeys/register/options', headers: auth(token), payload: REAUTH });

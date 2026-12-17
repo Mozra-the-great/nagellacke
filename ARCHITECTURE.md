@@ -362,7 +362,7 @@ Vite baut in `apps/web/dist/` — die Update-Pipeline kopiert es nach `server/pu
 
 ### Container (öffentliche Instanz)
 
-`v3/Dockerfile` (mehrstufig, `node:24-alpine`) ist der Weg für eigenständige Cloud-Hosts; die öffentliche Instanz `nailvault.de` läuft so. Das Image enthält kein git, das Update in der App ist dort abgeschaltet. Welche App-Version läuft, wird im Infrastruktur-Repo `homelab-infra` festgelegt (Pin auf Tag oder Commit); die Daten liegen in einem Volume.
+`v3/Dockerfile` (mehrstufig, `node:24-alpine`) ist der Weg für eigenständige Cloud-Hosts; die öffentliche Instanz `nailvault.de` läuft so. Das Image enthält kein git, das Update in der App ist dort abgeschaltet. Welche App-Version läuft, legt das Deployment fest (Pin auf Tag oder Commit); die Daten liegen in einem Volume.
 
 ### Release-Ablauf
 

@@ -69,11 +69,11 @@ describe('serializers', () => {
   it('serializeRequest keeps the default fields but masks the URL', () => {
     const out = serializeRequest({
       method: 'GET', url: '/photos/a.png?t=SECRET', headers: { 'accept-version': '1.0.0' },
-      host: 'example.org', ip: '10.0.0.1', socket: { remotePort: 4711 },
+      host: 'example.org', ip: '192.0.2.1', socket: { remotePort: 4711 },
     });
     expect(out).toEqual({
       method: 'GET', url: `/photos/a.png?t=${REDACTED}`, version: '1.0.0',
-      host: 'example.org', remoteAddress: '10.0.0.1', remotePort: 4711,
+      host: 'example.org', remoteAddress: '192.0.2.1', remotePort: 4711,
     });
   });
 

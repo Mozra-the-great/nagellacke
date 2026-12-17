@@ -12,7 +12,7 @@ class CleartextUrlTest {
 
     @Test
     fun `a plain http url is cleartext`() {
-        assertTrue(isCleartextUrl("http://192.168.1.50:3000"))
+        assertTrue(isCleartextUrl("http://192.0.2.50:3000"))
     }
 
     @Test
@@ -24,13 +24,13 @@ class CleartextUrlTest {
     // `startsWith("http://")` check, leaving the user unwarned.
     @Test
     fun `uppercase scheme is still cleartext`() {
-        assertTrue(isCleartextUrl("HTTP://192.168.1.50"))
-        assertTrue(isCleartextUrl("Http://192.168.1.50"))
+        assertTrue(isCleartextUrl("HTTP://192.0.2.50"))
+        assertTrue(isCleartextUrl("Http://192.0.2.50"))
     }
 
     @Test
     fun `leading whitespace does not hide a cleartext url`() {
-        assertTrue(isCleartextUrl("  http://192.168.1.50"))
+        assertTrue(isCleartextUrl("  http://192.0.2.50"))
     }
 
     // "https" starts with "http", so a naive contains/prefix check on "http" alone

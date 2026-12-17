@@ -6,7 +6,7 @@ import type { FastifyInstance } from 'fastify';
 import { parseTrustProxy } from './trustProxy';
 
 /**
- * #397: behind Traefik (nailvault.de) the socket peer is the proxy, so without
+ * #397: behind a reverse proxy the socket peer is the proxy, so without
  * trustProxy `request.ip` is the proxy for every client and all users share one
  * rate-limit bucket per route. TRUST_PROXY names the proxies to believe; it must
  * never degrade into "believe everybody", or X-Forwarded-For becomes a way
@@ -26,8 +26,8 @@ describe('parseTrustProxy', () => {
 
   it.each([
     'true', 'TRUE', '1', '2', 'loopback', 'uniquelocal', 'proxy.example.com',
-    '0.0.0.0/0', '::/0', '10.0.0.0/0', '10.0.0.0/33', '::1/129', '10.0.0.0/-1', '10.0.0.0/', '10.0.0.0/8/8',
-    '999.1.1.1', '10.0.0.1,', ',10.0.0.1', '10.0.0.1,,10.0.0.2', '10.0.0.1, true',
+    '0.0.0.0/0', '::/0', '198.51.100.0/0', '198.51.100.0/33', '::1/129', '198.51.100.0/-1', '198.51.100.0/', '198.51.100.0/24/24',
+    '999.1.1.1', '198.51.100.1,', ',198.51.100.1', '198.51.100.1,,198.51.100.2', '198.51.100.1, true',
   ])('rejects %j instead of trusting everybody', (raw) => {
     expect(() => parseTrustProxy(raw)).toThrow(/TRUST_PROXY/);
   });
@@ -120,11 +120,11 @@ describe('buildApp with TRUST_PROXY', () => {
     await start(PROXY);
     // A client that sends its own X-Forwarded-For through the proxy: proxy-addr
     // takes the first untrusted hop from the right, i.e. the address the proxy saw.
-    expect(await clientIp(PROXY, '10.9.9.9, 203.0.113.7')).toBe('203.0.113.7');
+    expect(await clientIp(PROXY, '198.51.100.9, 203.0.113.7')).toBe('203.0.113.7');
     for (let i = 0; i < LIMIT; i++) {
-      expect(await status(PROXY, `10.9.9.${i + 1}, 203.0.113.7`)).toBe(200);
+      expect(await status(PROXY, `198.51.100.${i + 1}, 203.0.113.7`)).toBe(200);
     }
-    expect(await status(PROXY, '10.9.9.200, 203.0.113.7')).toBe(429);
+    expect(await status(PROXY, '198.51.100.200, 203.0.113.7')).toBe(429);
   });
 
   it('untrusted peer: X-Forwarded-For is ignored, so it cannot be used to dodge the limit', async () => {
