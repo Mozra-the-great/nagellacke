@@ -27,7 +27,7 @@ const BLOCKED_IPS = [
   '10.0.0.1', '10.255.255.255', '172.16.0.1', '172.31.255.255', '192.168.0.1', '192.168.255.255',
   // link-local incl. the cloud metadata address
   '169.254.169.254', '169.254.0.1',
-  // CGNAT / Tailscale
+  // CGNAT (RFC 6598)
   '100.64.0.1', '100.127.255.255',
   // multicast, reserved, broadcast
   '224.0.0.1', '239.255.255.255', '240.0.0.1', '255.255.255.255',
@@ -98,7 +98,7 @@ describe('parseOutboundUrl', () => {
     ['metadata address', 'https://169.254.169.254/latest/meta-data/'],
     ['RFC 1918', 'https://10.0.0.5/'],
     ['RFC 1918 (192.168)', 'https://192.168.0.1/'],
-    ['CGNAT / Tailnet', 'https://100.100.100.100/'],
+    ['CGNAT (RFC 6598)', 'https://100.100.100.100/'],
     ['0.0.0.0', 'https://0.0.0.0/'],
     ['decimal-integer host', 'https://2130706433/'],
     ['hex host', 'https://0x7f000001/'],

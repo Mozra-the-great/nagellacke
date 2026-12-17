@@ -88,7 +88,7 @@ export function readUpdateState(dataDir: string, now: number = Date.now()): Upda
  * NODE_ENV is *removed*, and that is the whole point of this function: the
  * systemd unit sets NODE_ENV=production (install.sh), npm reads that as
  * `--omit=dev`, and `npm install` then prunes tsup/vite/typescript — the exact
- * packages the build steps are about to call. On the homelab box that produced
+ * packages the build steps are about to call. On a systemd install that produced
  * `sh: 1: tsup: not found` and left the install with new sources, no toolchain
  * and the old dist/ still running (#335).
  *
@@ -103,10 +103,10 @@ export function updateChildEnv(env: NodeJS.ProcessEnv = process.env): NodeJS.Pro
 
 /**
  * `git fetch` + `git reset --hard` rather than `git pull`: a deployment
- * directory is not a workspace. `npm install` during install.sh/the Ansible
+ * directory is not a workspace. `npm install` during install.sh or an automated
  * deploy can leave package-lock.json modified, and a pull then refuses to run
  * at all ("Your local changes would be overwritten by merge") — which is where
- * both homelab instances were stuck. Only tracked files are reset; the data
+ * two systemd instances were stuck. Only tracked files are reset; the data
  * directory is gitignored and untracked leftovers are left alone.
  */
 export function buildUpdateSteps(appRoot: string): UpdateStep[] {

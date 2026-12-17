@@ -501,7 +501,7 @@ export async function buildApp(
   // trustProxy is off unless TRUST_PROXY names the reverse proxies to believe (#397).
   // The default deployment (install.sh) binds directly to 0.0.0.0, so req.ip (the
   // rate-limit key below, and the remoteAddress in the log) is the real client IP.
-  // Behind a proxy (the nailvault.de container image sits behind Traefik) the peer
+  // Behind a proxy (e.g. the container image behind a reverse proxy) the peer
   // is the proxy: without TRUST_PROXY every client collapses onto one rate-limit
   // bucket. TRUST_PROXY takes IPs/CIDRs only - never `true`, or an X-Forwarded-For
   // header would let anyone spoof their way around the limits (see trustProxy.ts).

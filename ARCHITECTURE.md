@@ -176,7 +176,7 @@ Statt der kostenpflichtigen Websuche der KI-Anbieter (die z. B. auch bei kostenl
 
 ### Ausgehende Anfragen und SSRF-Schutz
 
-Der Server ruft nur feste https-Hosts auf (OpenRouter, Gemini, Brave, DuckDuckGo, GitHub), mit einer Ausnahme: die vom Admin gesetzte SearXNG-Adresse. Diese läuft über `outbound.ts` (#401): nur `https://`, keine Zugangsdaten in der URL, und die Zieladresse wird im `lookup`-Hook des Sockets geprüft — die geprüfte Adresse ist also die, mit der verbunden wird (kein Zeitfenster für DNS-Rebinding). Abgelehnt werden Loopback, RFC 1918, Link-Local (inkl. Cloud-Metadaten), CGNAT/Tailnet, Unique-Local, Multicast und reservierte Bereiche, IPv4 wie IPv6 (auch IPv4-mapped, NAT64, 6to4). Weiterleitungen folgt der Server selbst (max. 3), jede Station wird neu geprüft; dazu Timeout und Größenlimit. `POST /api/ai/settings` lehnt solche Adressen schon beim Speichern ab, maßgeblich ist aber die Prüfung beim Abruf. Der Gemini-Schlüssel geht im Header `x-goog-api-key`, nie in der URL. Wer künftig weitere nutzerkonfigurierbare Ziele einführt (z. B. #400), nutzt dieselbe Funktion.
+Der Server ruft nur feste https-Hosts auf (OpenRouter, Gemini, Brave, DuckDuckGo, GitHub), mit einer Ausnahme: die vom Admin gesetzte SearXNG-Adresse. Diese läuft über `outbound.ts` (#401): nur `https://`, keine Zugangsdaten in der URL, und die Zieladresse wird im `lookup`-Hook des Sockets geprüft — die geprüfte Adresse ist also die, mit der verbunden wird (kein Zeitfenster für DNS-Rebinding). Abgelehnt werden Loopback, RFC 1918, Link-Local (inkl. Cloud-Metadaten), CGNAT, Unique-Local, Multicast und reservierte Bereiche, IPv4 wie IPv6 (auch IPv4-mapped, NAT64, 6to4). Weiterleitungen folgt der Server selbst (max. 3), jede Station wird neu geprüft; dazu Timeout und Größenlimit. `POST /api/ai/settings` lehnt solche Adressen schon beim Speichern ab, maßgeblich ist aber die Prüfung beim Abruf. Der Gemini-Schlüssel geht im Header `x-goog-api-key`, nie in der URL. Wer künftig weitere nutzerkonfigurierbare Ziele einführt (z. B. #400), nutzt dieselbe Funktion.
 
 ### Hintergrundjobs
 
@@ -362,7 +362,7 @@ Vite baut in `apps/web/dist/` — die Update-Pipeline kopiert es nach `server/pu
 
 ### Container (öffentliche Instanz)
 
-`v3/Dockerfile` (mehrstufig, `node:24-alpine`) ist der Weg für eigenständige Cloud-Hosts; die öffentliche Instanz `nailvault.de` läuft so. Das Image enthält kein git, das Update in der App ist dort abgeschaltet. Welche App-Version läuft, wird im Infrastruktur-Repo `homelab-infra` festgelegt (Pin auf Tag oder Commit); die Daten liegen in einem Volume.
+`v3/Dockerfile` (mehrstufig, `node:24-alpine`) ist der Weg für eigenständige Cloud-Hosts; die öffentliche Instanz `nailvault.de` läuft so. Das Image enthält kein git, das Update in der App ist dort abgeschaltet. Welche App-Version läuft, legt das Deployment fest (Pin auf Tag oder Commit); die Daten liegen in einem Volume.
 
 ### Release-Ablauf
 

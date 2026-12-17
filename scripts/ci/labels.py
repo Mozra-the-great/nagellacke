@@ -4,8 +4,8 @@
 Goal: every issue and every PR carries labels that say what it is (type/),
 where it lives (area/, topic/) and how urgent it is (prio/), so triage does not
 start by reading the text. Hand-maintained labels drift, so the taxonomy lives
-in the repo as code and this script enforces it. Ported from homelab-infra
-(scripts/ci/labels.py there), extended by what this repo's titles already carry:
+in the repo as code and this script enforces it. Ported from another
+repository's scripts/ci/labels.py, extended by what this repo's titles already carry:
 Conventional-Commit scopes on PRs (`fix(android): ...`) and `[Web]`/`[Server]`
 tags on issues.
 

@@ -1,6 +1,6 @@
 name: Labels
 
-# Label taxonomy as code, ported from homelab-infra. Source of truth is
+# Label taxonomy as code, ported from another repository. Source of truth is
 # .github/labels.json; scripts/ci/labels.py enforces it. Everything is
 # additive: no label is ever deleted and none is ever removed from an issue/PR.
 #

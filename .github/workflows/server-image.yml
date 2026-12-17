@@ -3,23 +3,23 @@ name: Server image
 # Builds the server image from v3/Dockerfile and publishes it to
 # ghcr.io/mozra-the-great/nagellacke-server (#420, decision F41).
 #
-# Why here and not on the host: nailvault.de runs on an OCI E2.1.Micro (1 GB
+# Why here and not on the host: nailvault.de runs on a small cloud VM (1 GB
 # RAM). Building the image there took over 20 minutes and once froze the host
-# outright. The host now only pulls a finished image (homelab-infra role
-# nagellacke_public); this workflow is where it gets built and smoke-tested.
+# outright. The host now only pulls a finished image (pinned by the
+# deployment); this workflow is where it gets built and smoke-tested.
 #
 # Tags:
 #   sha-<7 hex>  the commit the image was built from. Never moved: if the tag
 #                already exists in the registry, the run publishes nothing and
 #                reports the existing digest instead. A rebuild of the same
 #                commit is not bit-identical, so overwriting would silently
-#                change what a pin in homelab-infra points at.
+#                change what a deployment pin points at.
 #   main         latest build of main. Moves on every publish from main; a
 #                convenience for looking around, never something to deploy
-#                from (homelab-infra pins sha-<7 hex>@sha256:<digest>).
+#                from (deployments pin sha-<7 hex>@sha256:<digest>).
 #
-# Platform: linux/amd64 only. nailvault-public is VM.Standard.E2.1.Micro
-# (AMD EPYC, x86_64); no arm64 host runs this image.
+# Platform: linux/amd64 only. The public instance runs on an x86_64 host;
+# no arm64 host runs this image.
 #
 # Visibility: the repository is public, so the package is public as well and
 # the host pulls without credentials. A package created by GITHUB_TOKEN starts
@@ -251,7 +251,7 @@ jobs:
             echo "| Tag | \`${ref}\` |"
             echo "| Digest | \`${digest}\` |"
             echo
-            echo "Pin for homelab-infra (\`nagellacke_public_image\`):"
+            echo "Pin for the deployment:"
             echo
             echo '```'
             echo "${ref}@${digest}"

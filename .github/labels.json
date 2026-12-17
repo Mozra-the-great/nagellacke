@@ -1,5 +1,5 @@
 {
-  "_comment": "Label taxonomy as code, ported from homelab-infra. Source of truth: this file. scripts/ci/labels.py sync creates labels, updates color/description and renames labels listed under 'aliases' (their assignment to issues/PRs is kept). No label is ever deleted. 'paths', 'title_prefixes' and 'title_scopes' drive PR labelling; 'issue_tags' and 'title_words' drive issue labelling. 'inherit_prefixes' names the label families a PR copies from the issues it closes.",
+  "_comment": "Label taxonomy as code, ported from another repository. Source of truth: this file. scripts/ci/labels.py sync creates labels, updates color/description and renames labels listed under 'aliases' (their assignment to issues/PRs is kept). No label is ever deleted. 'paths', 'title_prefixes' and 'title_scopes' drive PR labelling; 'issue_tags' and 'title_words' drive issue labelling. 'inherit_prefixes' names the label families a PR copies from the issues it closes.",
   "labels": [
     {"name": "type/bug", "color": "d73a4a", "description": "Something is broken or behaves wrong", "aliases": ["bug"]},
     {"name": "type/feature", "color": "a2eeef", "description": "New feature or extension of an existing one", "aliases": ["enhancement"]},

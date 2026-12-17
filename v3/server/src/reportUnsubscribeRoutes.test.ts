@@ -145,12 +145,12 @@ describe('every report mail carries the link and the headers (#457)', () => {
   });
 
   it('a plain http App-URL gets the link but no one-click header', async () => {
-    const ctx = await createTestApp('http://192.168.0.5:3000');
+    const ctx = await createTestApp('http://192.0.2.5:3000');
     const token = await register(ctx.app, 'anna');
     await confirmRecipient(ctx.app, token, FRIEND);
     await ctx.mod.runReportSchedules(MONDAY_8_UTC);
     expect(sent).toHaveLength(1);
-    expect(sent[0]!.headers!['List-Unsubscribe']).toContain('http://192.168.0.5:3000/api/reports/unsubscribe?token=');
+    expect(sent[0]!.headers!['List-Unsubscribe']).toContain('http://192.0.2.5:3000/api/reports/unsubscribe?token=');
     expect(sent[0]!.headers).not.toHaveProperty('List-Unsubscribe-Post');
   });
 

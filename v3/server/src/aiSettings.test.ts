@@ -176,7 +176,7 @@ describe('POST /api/ai/settings searxngUrl policy (#401)', () => {
     ['localhost', 'https://localhost'],
     ['metadata address', 'https://169.254.169.254/latest'],
     ['RFC 1918', 'https://192.168.1.10'],
-    ['Tailnet / CGNAT', 'https://100.101.102.103'],
+    ['CGNAT (RFC 6598)', 'https://100.101.102.103'],
     ['IPv6 loopback', 'https://[::1]'],
     ['IPv4-mapped IPv6', 'https://[::ffff:7f00:1]'],
     ['credentials in the URL', 'https://user:pw@searx.example.org'],
