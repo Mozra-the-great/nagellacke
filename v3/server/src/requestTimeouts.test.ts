@@ -29,11 +29,11 @@ afterEach(async () => {
 });
 
 describe('fastify version', () => {
-  it('is at least 5.12.9, the release that fixes CVE-2026-135218 and CVE-2026-133326', () => {
+  it('is at least 5.12.10, the release that fixes CVE-2026-135218, CVE-2026-133326 and CVE-2026-154395', () => {
     const { version } = JSON.parse(fs.readFileSync(require.resolve('fastify/package.json'), 'utf8')) as { version: string };
     const [major, minor, patch] = version.split('.').map(Number);
     expect(major).toBe(5);
-    expect(minor > 12 || (minor === 12 && patch >= 9)).toBe(true);
+    expect(minor > 12 || (minor === 12 && patch >= 10)).toBe(true);
   });
 });
 
