@@ -20,12 +20,12 @@
     "@nagellacke/core": "*",
     "@simplewebauthn/server": "^14.2.0",
     "fastify": "^5.12.10",
-    "nodemailer": "^10.6.5",
+    "nodemailer": "^10.6.6",
     "otpauth": "^9.6.0",
     "uuid": "^14.0.3"
   },
   "devDependencies": {
-    "@types/node": "^24.19.4",
+    "@types/node": "^24.19.5",
     "@types/nodemailer": "^8.0.2",
     "tsx": "^4.23.15",
     "typescript": "^6.0.3",
