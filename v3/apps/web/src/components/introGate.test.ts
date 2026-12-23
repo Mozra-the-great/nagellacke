@@ -11,7 +11,7 @@ const noop = () => {};
 function config(publicInstance: boolean): InstanceConfig {
   return {
     publicInstance, photoUploads: true, ai: true,
-    branding: { name: 'X', title: 'X', tagline: null, accentColor: null, logoUrl: null, introText: null },
+    branding: { name: 'X', title: 'X', tagline: null, accentColor: null, logoUrl: null, introText: null }, movingNotice: null,
   };
 }
 

@@ -38,6 +38,8 @@ cp -a /opt/nagellacke/v3/server/data ~/backup-$(date +%F)
 
 Oder direkt in der App: **Mehr → Daten → Export ZIP** (Kollektion samt aller Fotos; **Import** liest sie wieder ein). Dein Konto selbst (Stammdaten, Kollektion, Berichtsplan) lässt sich unter **Mehr → Sync** als JSON exportieren.
 
+Zieht ein Server auf eine andere Adresse um, bleiben Konten, Sammlungen und Fotos mit dem Datenverzeichnis erhalten. Sammlungen, die ohne Konto nur im Browser liegen, gehören dagegen zur bisherigen Adresse. Dafür gibt es unter **Admin → Server-Einstellungen → Umzugshinweis** einen Hinweis mit Export-Hilfe. Trage dort die neue Adresse ein, sobald sie erreichbar ist, und lass die bisherige danach noch einige Zeit laufen.
+
 ## Android (eingefroren)
 
 > Die Android-App ist seit #372 eingefroren; dieser Abschnitt beschreibt den letzten Stand.

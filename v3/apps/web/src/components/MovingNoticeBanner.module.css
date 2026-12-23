@@ -1,0 +1,63 @@
+.banner {
+  max-width: 760px;
+  margin: 16px auto 0;
+  padding: 14px 18px;
+  background: var(--md-surface);
+  border: 1px solid var(--md-primary);
+  border-radius: var(--radius-lg);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 16px;
+}
+
+.title {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.toggle {
+  min-height: 44px;
+  /* The negative margin lines the text up with the title; the padding is for the focus ring. */
+  margin: 0 -4px;
+  padding: 0 4px;
+  color: var(--md-primary);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.body > * + *:not(:empty) { margin-top: 10px; }
+.body a { color: var(--md-primary); font-weight: 600; overflow-wrap: anywhere; }
+
+.steps {
+  padding-left: 22px;
+}
+.steps li + li { margin-top: 4px; }
+
+.exportBtn {
+  display: block;
+  min-height: 44px;
+  padding: 11px 20px;
+  border-radius: var(--radius-xl);
+  background: var(--md-primary);
+  color: var(--md-on-primary);
+  font-size: 14px;
+  font-weight: 600;
+}
+.exportBtn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+.success { color: rgba(150,230,170,0.95); }
+.warning { color: rgba(255,210,100,0.95); }
+.error { color: rgba(255,150,150,0.95); }
+
+@media (max-width: 800px) {
+  .banner { margin: 12px 12px 0; }
+}

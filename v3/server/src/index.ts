@@ -35,6 +35,7 @@ import { processAiJobQueue, startAiJobQueue, isAiConfigured, testAiConnection } 
 import type { SearchBackend } from './websearch';
 import { assertPublicOutboundUrl, OutboundBlockedError } from './outbound';
 import { generateReportHtml, getPeriodBounds } from './report';
+import { parseMovingNotice } from './movingNotice';
 import { isEmailConfigured, sendHtmlEmail, sendTestEmail } from './email';
 import { MAIL_LIMIT_MESSAGE, MailLimitError, mailLimitReached, mailLimitStatus, parseMailDailyLimit } from './mailLimit';
 import { generateTotpSecret, buildOtpauthUri, verifyTotpCode, generateRecoveryCodes } from './totp';
@@ -1376,6 +1377,7 @@ export async function buildApp(
       // Passkeys (#228): the effective relying party and how many stored passkeys are
       // bound to a different one, i.e. dead since the App-URL or the domain changed.
       webauthnRpId: settings.webauthnRpId ?? '',
+      movingNotice: settings.movingNotice ?? null,
       passkeys: passkeyAdminView(),
       ai: aiSettingsView(getAiConfig()),
       env: {
@@ -1408,6 +1410,8 @@ export async function buildApp(
       webauthnRpId: string;
       /** Removes every stored passkey bound to an RP ID other than the effective one. */
       dropStalePasskeys: boolean;
+      /** An empty `url` removes the notice. */
+      movingNotice: { url: string; date?: string };
     }>;
     const current = getServerSettings();
     const next: ServerSettings = { ...current };
@@ -1441,6 +1445,12 @@ export async function buildApp(
       next.webauthnRpId = rpId || undefined;
     }
 
+    if (body.movingNotice !== undefined) {
+      const moving = parseMovingNotice(body.movingNotice);
+      if ('error' in moving) return reply.code(400).send({ error: moving.error });
+      next.movingNotice = moving.notice ?? undefined;
+    }
+
     if (body.smtp) {
       const currentSmtp = current.smtp;
       const port = body.smtp.port !== undefined ? Number(body.smtp.port) : (currentSmtp?.port ?? 587);
@@ -1470,6 +1480,7 @@ export async function buildApp(
       publicInstance: body.publicInstance !== undefined,
       registrationPow: body.registrationPow !== undefined,
       webauthnRpId: body.webauthnRpId !== undefined,
+      movingNotice: body.movingNotice !== undefined,
       droppedPasskeys: body.dropStalePasskeys ? droppedPasskeys : undefined,
       smtp: body.smtp !== undefined ? Object.keys(body.smtp) : undefined,
     });
@@ -2676,6 +2687,7 @@ export async function buildApp(
       photoUploads: photoUploadsAllowed(),
       ai: aiAllowed(),
       branding: resolveBranding(getBranding()),
+      movingNotice: getServerSettings().movingNotice ?? null,
     };
   });
 

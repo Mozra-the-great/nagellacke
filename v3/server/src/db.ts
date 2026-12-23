@@ -7,6 +7,7 @@ import { DEFAULT_WEB_SEARCH } from './websearch';
 import { hashRecoveryCode } from './totp';
 import type { StoredPasskey } from './passkeys';
 import { BRANDING_PRESETS, DEFAULT_BRANDING_SETTINGS } from './branding';
+import type { MovingNotice } from './movingNotice';
 import type { BrandingPreset, BrandingSettings } from './branding';
 
 // Stryker disable all: mutation testing (#498, stryker.config.json) covers only the username
@@ -1080,6 +1081,8 @@ export interface ServerSettings {
    * e.g. `example.de` for `app.example.de`. Unset = the App-URL's host itself.
    */
   webauthnRpId?: string;
+  /** Announces that this instance moves to another address (movingNotice.ts). Unset = no notice. */
+  movingNotice?: MovingNotice;
 }
 
 /** Whether new photos may be uploaded (#324). Deleting and reading are never affected. */

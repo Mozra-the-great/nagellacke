@@ -49,6 +49,7 @@ const LIMIT_FILE = path.join(DATA_DIR, 'mail_limit.json');
  */
 function attempts(now: number): number[] {
   if (!fs.existsSync(LIMIT_FILE)) return [];
+  // Stryker disable next-line StringLiteral: equivalent mutant - without an encoding readFileSync() returns a Buffer, which JSON.parse() reads as the same UTF-8 text
   const raw: unknown = JSON.parse(fs.readFileSync(LIMIT_FILE, 'utf-8'));
   if (!Array.isArray(raw) || !raw.every((t): t is number => typeof t === 'number')) {
     throw new Error(`${LIMIT_FILE} is not a list of timestamps`);
