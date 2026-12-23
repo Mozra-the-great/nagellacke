@@ -7,6 +7,7 @@ import {
 import type { AiConfig, AiJob, AiJobTraceStep } from './db';
 import type { WebSearchConfig } from './websearch';
 import { isWebSearchConfigured } from './websearch';
+import { REDACTED, redactText } from './logRedact';
 import {
   FINAL_ROUND_NOTICE, MAX_TOOL_ROUNDS, geminiText, geminiToolSpec, openAiToolSpec,
   parseGeminiToolCalls, parseOpenAiToolCalls, runWebSearchTool,
@@ -31,6 +32,68 @@ class ToolLoopExhaustedError extends Error {
   constructor(provider: string) {
     super(`${provider} hat nach ${MAX_TOOL_ROUNDS} Werkzeug-Runden keine Antwort geliefert`);
     this.name = 'ToolLoopExhaustedError';
+  }
+}
+
+// ── Provider errors ───────────────────────────────────────────────────────────
+// Whatever is thrown here is stored in ai_jobs.json, returned by the job and
+// "Verbindung testen" routes and shown to users who must never see the
+// operator's key (#400). So no foreign error text gets through unchecked.
+
+/** Tokens shaped like a provider key or bearer credential, whole or shortened
+ *  by the provider ("sk-or-v1-ab...yz"), which an exact match would miss. */
+const KEY_SHAPES = /\bsk-[\w.*…-]{4,}|\bAIza[\w.*…-]{4,}|\bAQ\.[\w.*…-]{4,}|\bBearer\s+[^\s"',}]+/gi;
+
+/** An error answer of the provider: its status and the start of its text, without the key. */
+function httpError(provider: string, status: number, body: string, apiKey: string): Error {
+  const key = apiKey.trim();
+  let text = body;
+  for (const form of new Set([key, encodeURIComponent(key), JSON.stringify(key).slice(1, -1)])) {
+    if (form) text = text.split(form).join(REDACTED);
+  }
+  // Masked first, shortened last: the other way round, a key cut in half at the
+  // limit would no longer be recognised.
+  text = redactText(text.replace(KEY_SHAPES, REDACTED)).slice(0, 300);
+  return new Error(`${provider}-Fehler ${status}: ${text}`);
+}
+
+/**
+ * A request that produced no usable answer. The runtime's own message is dropped
+ * on purpose: fetch quotes an invalid header value, i.e. the whole key when it
+ * was pasted with a line break in it, and a JSON parse error quotes the start of
+ * the body. Only an error code (ECONNREFUSED, UND_ERR_HEADERS_TIMEOUT) or the
+ * name of an abort is kept, which is what an operator needs.
+ */
+function transportError(what: string, e: unknown): Error {
+  const err = e as { name?: unknown; code?: unknown; cause?: { code?: unknown } } | null | undefined;
+  const code = [err?.cause?.code, err?.code].find((c) => typeof c === 'string' && /^[A-Z][A-Z0-9_]{2,40}$/.test(c));
+  const reason = code ?? (err?.name === 'TimeoutError' || err?.name === 'AbortError' ? err.name : undefined);
+  return new Error(reason ? `${what} (${String(reason)})` : what);
+}
+
+/** POSTs one completion request and returns the parsed answer; see above for what it throws. */
+async function postToProvider(
+  provider: string,
+  url: string,
+  authHeader: Record<string, string>,
+  apiKey: string,
+  body: Record<string, unknown>,
+): Promise<unknown> {
+  let res: Response;
+  try {
+    res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...authHeader },
+      body: JSON.stringify(body),
+    });
+  } catch (e) {
+    throw transportError(`Anfrage an ${provider} fehlgeschlagen`, e);
+  }
+  if (!res.ok) throw httpError(provider, res.status, await res.text().catch(() => ''), apiKey);
+  try {
+    return await res.json();
+  } catch (e) {
+    throw transportError(`${provider} hat keine lesbare Antwort geliefert`, e);
   }
 }
 
@@ -92,19 +155,13 @@ export async function callOpenRouter(
     const body: Record<string, unknown> = { model, messages };
     if (offerTools) body.tools = openAiToolSpec();
 
-    const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${config.apiKey}`,
-      },
-      body: JSON.stringify(body),
-    });
-    if (!res.ok) {
-      const errText = await res.text().catch(() => '');
-      throw new Error(`OpenRouter-Fehler ${res.status}: ${errText.slice(0, 300)}`);
-    }
-    const data = await res.json() as { choices?: { message?: Record<string, unknown> }[] };
+    const data = await postToProvider(
+      'OpenRouter',
+      'https://openrouter.ai/api/v1/chat/completions',
+      { 'Authorization': `Bearer ${config.apiKey}` },
+      config.apiKey,
+      body,
+    ) as { choices?: { message?: Record<string, unknown> }[] };
     const message = data.choices?.[0]?.message;
     const calls = offerTools ? parseOpenAiToolCalls(message) : [];
 
@@ -171,18 +228,7 @@ export async function callGemini(
     };
     if (offerTools) body.tools = geminiToolSpec();
 
-    const res = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': config.apiKey },
-      body: JSON.stringify(body),
-    });
-    if (!res.ok) {
-      const errText = await res.text().catch(() => '');
-      // The error text is stored in the job and shown to the user; never let it
-      // carry the key back, should a provider ever echo it.
-      throw new Error(`Gemini-Fehler ${res.status}: ${errText.split(config.apiKey).join('***').slice(0, 300)}`);
-    }
-    const data = await res.json() as { candidates?: { content?: { parts?: unknown[] } }[] };
+    const data = await postToProvider('Gemini', url, { 'x-goog-api-key': config.apiKey }, config.apiKey, body) as { candidates?: { content?: { parts?: unknown[] } }[] };
     const parts = data.candidates?.[0]?.content?.parts;
     const calls = offerTools ? parseGeminiToolCalls(parts) : [];
 

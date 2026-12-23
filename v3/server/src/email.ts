@@ -123,9 +123,7 @@ export async function sendTestEmail(to: string, override?: Partial<SmtpConfig>):
   // into a thrown Error's message - nodemailer's connection/auth failures
   // ("Invalid login: 535 ...") surface the destination host/port and the
   // upstream SMTP server's own response text, not the credential we sent.
-  // The same holds for callGemini/callOpenRouter in ai.ts, whose thrown
-  // errors are built from `res.text()` — the provider's own response body,
-  // never something this client writes the API key into.
+  // The AI providers do need masking; ai.ts does that where it builds the error.
   await transporter.sendMail({
     from: cfg.from,
     to,
