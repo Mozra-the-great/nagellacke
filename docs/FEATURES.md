@@ -113,7 +113,7 @@ full pass.
 - [ ] `WEB-CART-12` Smart-Cart prompt textarea + "✨ Vorschläge finden" button is disabled until text is entered.
 - [ ] `WEB-CART-13` Running Smart-Cart shows a spinner + "KI recherchiert…" state and disables the textarea.
 - [ ] `WEB-CART-14` Smart-Cart success adds matching real products to the wishlist and shows "✨ N Lack(e) zum Einkaufswagen hinzugefügt" (or a "keine passenden…" message if 0 found); prompt clears.
-- [ ] `WEB-CART-15` Smart-Cart failure shows an inline error banner and keeps the prompt text.
+- [ ] `WEB-CART-15` Smart-Cart failure shows an inline error banner and keeps the prompt text. If the job is still running after 3 minutes, a neutral notice says instead that suggestions may still arrive (after a reload or the next change).
 - [ ] `WEB-CART-16` "KI-Recherche anzeigen (N)" toggle expands/collapses a trace panel listing each research round's search queries.
 
 ## Web — Tagebuch / Diary page (`DiaryPage.tsx`)

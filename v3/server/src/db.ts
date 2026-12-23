@@ -1527,6 +1527,26 @@ export function addAiJob(job: AiJob): void {
   writeAiJobs(jobs.slice(-MAX_STORED_AI_JOBS));
 }
 
+/**
+ * Ends jobs a previous process left on 'running' and returns how many there were.
+ * Only for the start of the server: jobs run inside the process, so at that moment
+ * none can really be running, and nothing else ever picks such a job up again.
+ *
+ * They are not queued again on purpose: a Smart-Cart job may have added its
+ * suggestions just before the process ended, and a second run would add them twice.
+ */
+export function failInterruptedAiJobs(): number {
+  const jobs = readAiJobs();
+  const interrupted = jobs.filter((j) => j.status === 'running');
+  for (const job of interrupted) {
+    job.status = 'error';
+    job.error = 'Der Server wurde während der Anfrage neu gestartet. Bitte erneut versuchen.';
+    job.updatedAt = Date.now();
+  }
+  if (interrupted.length > 0) writeAiJobs(jobs);
+  return interrupted.length;
+}
+
 /** Drops every job of one account; they carry its inputs and results (#324 S21). */
 export function deleteAiJobsOf(username: string): void {
   const jobs = readAiJobs();

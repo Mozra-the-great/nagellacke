@@ -77,6 +77,14 @@
   font-size: 13px;
 }
 
+.noticeBanner {
+  padding: 10px 14px;
+  background: var(--md-surface-variant);
+  color: var(--md-on-surface-variant);
+  border-radius: var(--radius-md);
+  font-size: 13px;
+}
+
 .smartCartSpinnerRow {
   display: inline-flex;
   align-items: center;

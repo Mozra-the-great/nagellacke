@@ -76,13 +76,25 @@ function getAiJobStatus(jobId: string): Promise<{ job: AiJob }> {
   return request(`/api/ai/jobs/${encodeURIComponent(jobId)}`);
 }
 
+/**
+ * The app stopped waiting for a job; the server may still be working on it. Typed so
+ * that Smart-Cart can tell it from a failure: there the server adds the suggestions to
+ * the cart itself, also after the app has given up.
+ */
+export class AiPollTimeoutError extends Error {
+  constructor() {
+    super('Zeitüberschreitung bei der KI-Anfrage');
+    this.name = 'AiPollTimeoutError';
+  }
+}
+
 export async function pollAiJob(jobId: string, { intervalMs = 2000, timeoutMs = 120_000, onUpdate }: { intervalMs?: number; timeoutMs?: number; onUpdate?: (job: AiJob) => void } = {}): Promise<AiJob> {
   const start = Date.now();
   for (;;) {
     const { job } = await getAiJobStatus(jobId);
     onUpdate?.(job);
     if (job.status === 'done' || job.status === 'error') return job;
-    if (Date.now() - start > timeoutMs) throw new Error('Zeitüberschreitung bei der KI-Anfrage');
+    if (Date.now() - start > timeoutMs) throw new AiPollTimeoutError();
     await new Promise((resolve) => setTimeout(resolve, intervalMs));
   }
 }
