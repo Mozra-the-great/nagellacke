@@ -14,6 +14,7 @@
     "src/outbound.ts",
     "src/imageMeta.ts",
     "src/logRedact.ts",
+    "src/mailLimit.ts",
     "src/retention.ts"
   ],
   "reporters": [

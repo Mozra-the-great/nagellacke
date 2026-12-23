@@ -23,6 +23,8 @@ export interface AdminSettings {
     hasPassword: boolean;
     source: 'panel' | 'env' | 'default';
   };
+  /** MAIL_DAILY_LIMIT and the attempts of the last 24 h; null without a limit, absent on an older server. */
+  mailLimit?: { limit: number; used: number } | null;
   appUrl: string;
   appUrlSource: 'panel' | 'env' | 'default';
   appUrlRequiresRestart: boolean;

@@ -36,6 +36,7 @@ import type { SearchBackend } from './websearch';
 import { assertPublicOutboundUrl, OutboundBlockedError } from './outbound';
 import { generateReportHtml, getPeriodBounds } from './report';
 import { isEmailConfigured, sendHtmlEmail, sendTestEmail } from './email';
+import { MAIL_LIMIT_MESSAGE, MailLimitError, mailLimitReached, mailLimitStatus, parseMailDailyLimit } from './mailLimit';
 import { generateTotpSecret, buildOtpauthUri, verifyTotpCode, generateRecoveryCodes } from './totp';
 import { signPhotoToken, verifyPhotoToken } from './photoToken';
 import { issuePowChallenge, PowVerifier } from './pow';
@@ -525,6 +526,8 @@ export async function buildApp(
   // bucket. TRUST_PROXY takes IPs/CIDRs only - never `true`, or an X-Forwarded-For
   // header would let anyone spoof their way around the limits (see trustProxy.ts).
   const trustProxy = parseTrustProxy(process.env.TRUST_PROXY);
+  // Only checked here, so a typo stops the start; mailLimit.ts reads it on every mail.
+  parseMailDailyLimit(process.env.MAIL_DAILY_LIMIT);
   // The request URL is logged on every request and photo access tokens (`?t=`)
   // travel in it, so the logger masks credential-like query parameters (#450,
   // see logRedact.ts). A test passes logStream to capture and inspect the lines.
@@ -1355,6 +1358,8 @@ export async function buildApp(
         hasPassword: !!(smtp?.pass || process.env.SMTP_PASS),
         source: smtp ? 'panel' : (process.env.SMTP_HOST ? 'env' : 'default'),
       },
+      // MAIL_DAILY_LIMIT (env only) and what the last 24 hours used of it; null = no limit.
+      mailLimit: mailLimitStatus(),
       // Read live by appBaseUrl() since #324 S17; the flag stays for older clients.
       appUrl: settings.appUrl || process.env.APP_URL || '',
       appUrlSource: settings.appUrl ? 'panel' : (process.env.APP_URL ? 'env' : 'default'),
@@ -1491,6 +1496,7 @@ export async function buildApp(
         host: body.host, port: body.port, user: body.user, pass: body.pass, from: body.from, secure: body.secure,
       });
     } catch (e: unknown) {
+      if (e instanceof MailLimitError) return reply.code(429).send({ error: e.message });
       return reply.code(502).send({ error: e instanceof Error ? e.message : 'Test-E-Mail konnte nicht gesendet werden' });
     }
     logAdminAction(actor, 'smtp.test_sent', toEmail);
@@ -1918,6 +1924,8 @@ export async function buildApp(
   async function sendVerificationMail(username: string): Promise<'sent' | 'throttled' | 'failed' | 'none'> {
     const user = getUser(username);
     if (!user?.email || user.email_verified || !accountMailAvailable()) return 'none';
+    // Before anything is recorded, so the user can ask again as soon as mail flows.
+    if (mailLimitReached()) return 'failed';
     const now = Date.now();
     if (!verificationAddressThrottle.allowed(user.email, now)) return 'throttled';
     verificationAddressThrottle.record(user.email, now);
@@ -1958,7 +1966,9 @@ export async function buildApp(
     const now = Date.now();
     // Only verified addresses: a reset mail to an address nobody proved they own would
     // hand the account to whoever typed it in (#324 S19).
-    const targets = findUsers((u) => (sameUsername(u.username, id) || u.email === lower)
+    // With the server's mail limit used up nothing is issued, so an earlier link stays valid; the
+    // answer is the same as always.
+    const targets = mailLimitReached() ? [] : findUsers((u) => (sameUsername(u.username, id) || u.email === lower)
       && !!u.email && !!u.email_verified
       && !(u.reset_sent_at && now - u.reset_sent_at < RESET_RESEND_MS));
     const mails = targets.map((u) => {
@@ -2060,6 +2070,7 @@ export async function buildApp(
     if (user.verify_sent_at && Date.now() - user.verify_sent_at < VERIFY_RESEND_MS) {
       return reply.code(429).send({ error: 'Bitte warte eine Stunde, bevor du die Mail erneut anforderst' });
     }
+    if (mailLimitReached()) return reply.code(429).send({ error: MAIL_LIMIT_MESSAGE });
     const sent = await sendVerificationMail(username);
     if (sent === 'throttled') {
       return reply.code(429).send({ error: 'An diese Adresse gingen in den letzten 24 Stunden schon zu viele Bestätigungsmails. Bitte versuche es morgen noch einmal.' });
@@ -2144,6 +2155,7 @@ export async function buildApp(
     const date = rawDate ? new Date(rawDate + 'T00:00:00') : new Date();
     if (isNaN(date.getTime())) return reply.code(400).send({ error: 'Ungültiges Datum' });
 
+    if (mailLimitReached()) return reply.code(429).send({ error: MAIL_LIMIT_MESSAGE });
     const { label } = getPeriodBounds(period, date);
     const periodLabel = period === 'week' ? 'Wochen' : 'Monats';
     const html = generateReportHtml(getData(username), period, date, appBaseUrl(), reportPhotoSigner(username), unsubscribe?.pageUrl);
@@ -2297,6 +2309,7 @@ export async function buildApp(
     }
     const limit = confirmationLimit(config, now);
     if (limit) return reply.code(429).send({ error: LIMIT_MESSAGES[limit] });
+    if (mailLimitReached()) return reply.code(429).send({ error: MAIL_LIMIT_MESSAGE });
 
     const confirmation = await sendRecipientConfirmation(username, config, now);
     return { ok: true, ...scheduleView(username, getScheduleConfig(username)), confirmation };
@@ -2323,6 +2336,7 @@ export async function buildApp(
     const now = Date.now();
     const limit = confirmationLimit(cfg, now);
     if (limit) return reply.code(429).send({ error: LIMIT_MESSAGES[limit] });
+    if (mailLimitReached()) return reply.code(429).send({ error: MAIL_LIMIT_MESSAGE });
     if (await sendRecipientConfirmation(username, cfg, now) === 'failed') {
       return reply.code(502).send({ error: 'Die Mail konnte nicht gesendet werden' });
     }
