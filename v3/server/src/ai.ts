@@ -41,8 +41,16 @@ class ToolLoopExhaustedError extends Error {
 // operator's key (#400). So no foreign error text gets through unchecked.
 
 /** Tokens shaped like a provider key or bearer credential, whole or shortened
- *  by the provider ("sk-or-v1-ab...yz"), which an exact match would miss. */
-const KEY_SHAPES = /\bsk-[\w.*…-]{4,}|\bAIza[\w.*…-]{4,}|\bAQ\.[\w.*…-]{4,}|\bBearer\s+[^\s"',}]+/gi;
+ *  by the provider ("sk-or-v1-ab...yz", "****wxyz"), which an exact match would
+ *  miss. The text is raw JSON, so a key may follow an escape ("\nsk-...", "%22sk-...")
+ *  whose last character would defeat a plain word boundary. */
+const KEY_SHAPES = new RegExp([
+  String.raw`(?:(?:(?<![a-z0-9])|(?<=\\[nrt])|(?<=%[0-9a-f]{2}))(?:sk-|AQ\.)|AIza)[\w.*…•-]{4,}(?:\s*(?:\.{2,}|[…*•]+)\s*[\w-]{1,8})?`,
+  String.raw`Bearer(?:\s|\\[nrt]|%20)+[^\s"',}]+`,
+  String.raw`[*•]{3,}[\w-]+`,
+].join('|'), 'gi');
+/** How much of an error answer is searched for key shapes; only 300 characters are kept. */
+const MAX_SCANNED = 4096;
 
 /** An error answer of the provider: its status and the start of its text, without the key. */
 function httpError(provider: string, status: number, body: string, apiKey: string): Error {
@@ -51,9 +59,10 @@ function httpError(provider: string, status: number, body: string, apiKey: strin
   for (const form of new Set([key, encodeURIComponent(key), JSON.stringify(key).slice(1, -1)])) {
     if (form) text = text.split(form).join(REDACTED);
   }
-  // Masked first, shortened last: the other way round, a key cut in half at the
-  // limit would no longer be recognised.
-  text = redactText(text.replace(KEY_SHAPES, REDACTED)).slice(0, 300);
+  // The key is masked before the text is shortened: the other way round, a key cut
+  // in half at the limit would no longer be recognised. The pattern searches only see
+  // a bounded text, because redactText() takes quadratic time on a hostile one.
+  text = redactText(text.slice(0, MAX_SCANNED).replace(KEY_SHAPES, REDACTED)).slice(0, 300);
   return new Error(`${provider}-Fehler ${status}: ${text}`);
 }
 
@@ -85,6 +94,9 @@ async function postToProvider(
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...authHeader },
       body: JSON.stringify(body),
+      // On a redirect to another host fetch drops Authorization but would pass
+      // x-goog-api-key on. Neither API redirects, so refuse it.
+      redirect: 'error',
     });
   } catch (e) {
     throw transportError(`Anfrage an ${provider} fehlgeschlagen`, e);

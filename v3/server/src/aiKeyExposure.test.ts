@@ -5,7 +5,7 @@
  * malformed. No network: `fetch` is stubbed, and the one test that uses the real
  * one fails before a connection is opened. All keys are dummies.
  */
-import { describe, it, expect, vi, afterEach } from 'vitest';
+import { describe, it, expect, vi, afterEach, beforeAll } from 'vitest';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
@@ -24,6 +24,16 @@ const ANSWER = {
 const tmpDirs: string[] = [];
 const realFetch = globalThis.fetch;
 
+// The first import compiles the whole server; keep that out of the first test's time limit.
+beforeAll(async () => {
+  process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'nagellacke-aikey-test-'));
+  process.env.NAGELLACKE_NO_AUTOSTART = 'true';
+  process.env.NODE_ENV = 'test';
+  process.env.JWT_SECRET = 'test-jwt-secret-do-not-use-in-prod';
+  tmpDirs.push(process.env.DATA_DIR);
+  await import('./index');
+}, 60_000);
+
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
@@ -33,7 +43,7 @@ afterEach(() => {
 interface Outcome {
   job: AiJob;
   test: { status: number; error?: string };
-  requests: { url: string; headers: Headers }[];
+  requests: { url: string; headers: Headers; body: string; redirect?: string }[];
   /** Everything a reader of the data directory, the API or the log would get, except the config itself. */
   exposed: string;
 }
@@ -56,7 +66,7 @@ async function run(provider: Provider, key: string, reply: () => Promise<Respons
 
   const requests: Outcome['requests'] = [];
   vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
-    requests.push({ url, headers: new Headers(init.headers) });
+    requests.push({ url, headers: new Headers(init.headers), body: String(init.body), redirect: init.redirect });
     return reply();
   });
 
@@ -106,8 +116,11 @@ describe.each(PROVIDERS)('%s key exposure', (provider) => {
     const out = await run(provider, CANARY, json(200, ANSWER));
     expect(out.job.status).toBe('done');
     expect(out.requests).toHaveLength(2);
-    for (const { url, headers } of out.requests) {
+    for (const { url, headers, body, redirect } of out.requests) {
       expect(new URL(url).search).toBe('');
+      expect(body).not.toContain(CANARY);
+      expect([...headers].filter(([, value]) => value.includes(CANARY))).toHaveLength(1);
+      expect(redirect).toBe('error'); // fetch would pass x-goog-api-key on to another host
       expect(headers.get(provider === 'gemini' ? 'x-goog-api-key' : 'authorization'))
         .toBe(provider === 'gemini' ? CANARY : `Bearer ${CANARY}`);
     }
@@ -138,10 +151,31 @@ describe.each(PROVIDERS)('%s key exposure', (provider) => {
     ['a Google auth key', 'key AQ.DUMMY0123456789 rejected', 'key [REDACTED] rejected'],
     ['a bearer credential', 'header Bearer DUMMY0123456789 rejected', 'header [REDACTED] rejected'],
     ['a key in a quoted URL', 'GET https://api.example.org/v1?key=DUMMY0123&alt=json', 'v1?key=[REDACTED]&alt=json'],
+    ['a key after a JSON line break', JSON.stringify({ message: 'Invalid key:\nsk-or-v1-DUMMY...cdef' }), '\\n[REDACTED]"'],
+    ['a Google key after a JSON tab', JSON.stringify({ message: 'Invalid key:\tAIzaDUMMY...cdef' }), '\\t[REDACTED]"'],
+    ['a key in doubly encoded JSON', JSON.stringify({ raw: JSON.stringify({ m: 'x\nBearer DUMMY0123' }) }), 'n[REDACTED]'],
+    ['a key after a URL escape', 'k=%22sk-or-v1-DUMMY0123%22', 'k=%22[REDACTED]'],
+    ['a key after an underscore', 'api_key_sk-or-v1-DUMMY0123', 'api_key_[REDACTED]'],
+    ['a key shortened with dots and spaces', 'key sk-or-v1-0123 ... DUMMY rejected', 'key [REDACTED] rejected'],
+    ['a key shortened with bullets', 'key sk-or-v1-0123••••DUMMY rejected', 'key [REDACTED] rejected'],
+    ['the visible end of a masked key', 'key ****DUMMY rejected', 'key [REDACTED] rejected'],
   ])('masks %s', async (_name, body, expected) => {
     const out = await run(provider, CANARY, async () => new Response(body, { status: 400 }));
     expect(out.job.error).toContain(expected);
     expect(out.exposed).not.toContain('DUMMY');
+  });
+
+  it('leaves ordinary words alone', async () => {
+    const text = 'Key limit exceeded (total limit) for this task-force and risk-based model';
+    const out = await run(provider, CANARY, async () => new Response(text, { status: 403 }));
+    expect(out.job.error).toContain(`-Fehler 403: ${text}`);
+  });
+
+  it('handles a huge hostile error answer without blocking the server', async () => {
+    const started = Date.now();
+    const out = await run(provider, CANARY, async () => new Response(`=${'?'.repeat(200_000)}`, { status: 500 }));
+    expect(out.job.error).toContain('-Fehler 500: =???');
+    expect(Date.now() - started).toBeLessThan(4000); // twice about 40 s without the bound
   });
 
   it('reports a timeout by name only', async () => {
