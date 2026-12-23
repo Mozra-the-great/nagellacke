@@ -111,6 +111,8 @@ export default function AdminPage() {
   const [registrationPow, setRegistrationPow] = useState(false);
   const [appUrl, setAppUrl] = useState('');
   const [webauthnRpId, setWebauthnRpId] = useState('');
+  const [movingUrl, setMovingUrl] = useState('');
+  const [movingDate, setMovingDate] = useState('');
   const [passkeyDropStatus, setPasskeyDropStatus] = useState<'idle' | 'loading' | 'error'>('idle');
   const [smtpHost, setSmtpHost] = useState('');
   const [smtpPort, setSmtpPort] = useState(587);
@@ -149,6 +151,8 @@ export default function AdminPage() {
       setRegistrationPow(s.registrationPow ?? false);
       setAppUrl(s.appUrl);
       setWebauthnRpId(s.webauthnRpId ?? '');
+      setMovingUrl(s.movingNotice?.url ?? '');
+      setMovingDate(s.movingNotice?.date ?? '');
       setSmtpHost(s.smtp.host);
       setSmtpPort(s.smtp.port);
       setSmtpUser(s.smtp.user);
@@ -182,6 +186,8 @@ export default function AdminPage() {
         ...(settings && appUrl.trim() !== settings.appUrl ? { appUrl: appUrl.trim() } : {}),
         // Only a server that reports passkeys knows the field (#228).
         ...(settings?.passkeys ? { webauthnRpId: webauthnRpId.trim() } : {}),
+        // Undefined on a server that does not know the field.
+        ...(settings?.movingNotice !== undefined ? { movingNotice: { url: movingUrl.trim(), date: movingDate } } : {}),
         smtp: { host: smtpHost, port: smtpPort, user: smtpUser, pass: smtpPass || undefined, from: smtpFrom, secure: smtpSecure },
       });
       setSmtpPass('');
@@ -569,6 +575,26 @@ export default function AdminPage() {
               {passkeyDropStatus === 'loading' ? 'Entferne…' : 'Veraltete Passkeys entfernen'}
             </button>
           </div>
+        )}
+
+        {settings?.movingNotice !== undefined && (
+          <>
+            <h3 style={{ fontSize: 14, fontWeight: 600, margin: '16px 0 12px', color: 'var(--md-on-surface-variant)' }}>Umzugshinweis</h3>
+            <label className={styles.field}>
+              <span>Neue Adresse <span className={styles.fieldHint}>(leer = kein Hinweis)</span></span>
+              <input value={movingUrl} onChange={(e) => setMovingUrl(e.target.value)} placeholder="https://neu.example.de" inputMode="url" />
+              <p className={styles.fieldHelpText}>
+                Für den Fall, dass <strong>dieser Server</strong> künftig unter einer anderen Adresse läuft. Die Web-App zeigt dann
+                allen auf der bisherigen Adresse einen Hinweis und hilft beim Export von Sammlungen, die nur im Browser
+                liegen. Auf der neuen Adresse selbst erscheint er nicht. Sie sollte schon erreichbar sein, wenn du ihn
+                einschaltest.
+              </p>
+            </label>
+            <label className={styles.field}>
+              <span>Umzugsdatum <span className={styles.fieldHint}>(optional)</span></span>
+              <input type="date" value={movingDate} onChange={(e) => setMovingDate(e.target.value)} />
+            </label>
+          </>
         )}
 
         {settingsSaveStatus === 'error' && <div className={styles.errorBanner}>{settingsSaveError}</div>}

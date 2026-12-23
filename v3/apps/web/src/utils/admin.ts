@@ -23,6 +23,8 @@ export interface AdminSettings {
     hasPassword: boolean;
     source: 'panel' | 'env' | 'default';
   };
+  /** Announcement of a new address; null = none, absent on an older server. */
+  movingNotice?: { url: string; date?: string } | null;
   /** MAIL_DAILY_LIMIT and the attempts of the last 24 h; null without a limit, absent on an older server. */
   mailLimit?: { limit: number; used: number } | null;
   appUrl: string;
@@ -108,6 +110,8 @@ export interface AdminSettingsInput {
   registrationPow?: boolean;
   webauthnRpId?: string;
   dropStalePasskeys?: boolean;
+  /** An empty `url` removes the notice. */
+  movingNotice?: { url: string; date: string };
   appUrl?: string;
   smtp?: { host?: string; port?: number; user?: string; pass?: string; from?: string; secure?: boolean };
 }

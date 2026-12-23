@@ -1,12 +1,11 @@
 import { useState, useRef, useEffect } from 'react';
-import JSZip from 'jszip';
 import QRCode from 'qrcode';
 import type { SyncConfig, SyncProviderType } from '@nagellacke/sync';
-import type { AppData as CoreAppData, ManicurePhotos } from '@nagellacke/core';
 import { mergeData } from '@nagellacke/core';
 import { loadSyncConfig, saveSyncConfig, endServerSession, logoutEverywhere, loadPhotoDefault, savePhotoDefault, loadAiEnabled, saveAiEnabled } from '../useAppData';
 import type { useAppData } from '../useAppData';
-import { uploadPhoto, authedFetch } from '../utils/photos';
+import { authedFetch } from '../utils/photos';
+import { downloadBackup, parseCollection, readBackup } from '../utils/backup';
 import { ensurePhotoToken, absolutePhotoUrl, clearPhotoToken } from '../utils/photoToken';
 import { generateReport } from '../utils/report';
 import { useInstanceConfig, aiOffered } from '../utils/instance';
@@ -40,55 +39,6 @@ interface SettingsPageProps {
   /** Re-probes /api/auth/me in App.tsx — call after anything that changes who
    *  is logged in (login, bootstrap). */
   onAuthChange: () => void;
-}
-
-function mimeTypeFromFilename(filename: string): string {
-  const ext = filename.split('.').pop()?.toLowerCase();
-  if (ext === 'png') return 'image/png';
-  if (ext === 'webp') return 'image/webp';
-  return 'image/jpeg';
-}
-
-function collectPhotoFilenames(data: CoreAppData): string[] {
-  const names = new Set<string>();
-  for (const p of data.polishes) if (p.photo) names.add(p.photo);
-  for (const s of data.stickers) if (s.photo) names.add(s.photo);
-  for (const m of data.manicures) {
-    if (m.photo) names.add(m.photo);
-    if (m.photos) {
-      const { fingerRight, fingerLeft, thumbRight, thumbLeft } = m.photos;
-      if (fingerRight) names.add(fingerRight);
-      if (fingerLeft) names.add(fingerLeft);
-      if (thumbRight) names.add(thumbRight);
-      if (thumbLeft) names.add(thumbLeft);
-    }
-  }
-  return [...names];
-}
-
-function remapPhotoRefs(data: CoreAppData, map: Map<string, string>): CoreAppData {
-  const remapStr = (name: string | undefined): string | undefined =>
-    name ? (map.get(name) ?? name) : name;
-  const remapNullable = (name: string | null | undefined): string | null | undefined =>
-    name ? (map.get(name) ?? name) : name;
-
-  return {
-    ...data,
-    polishes: data.polishes.map((p) => ({ ...p, photo: remapStr(p.photo) })),
-    stickers: data.stickers.map((s) => ({ ...s, photo: remapStr(s.photo) })),
-    manicures: data.manicures.map((m) => ({
-      ...m,
-      photo: remapStr(m.photo),
-      photos: m.photos
-        ? ({
-            fingerRight: remapNullable(m.photos.fingerRight),
-            fingerLeft:  remapNullable(m.photos.fingerLeft),
-            thumbRight:  remapNullable(m.photos.thumbRight),
-            thumbLeft:   remapNullable(m.photos.thumbLeft),
-          } satisfies ManicurePhotos)
-        : undefined,
-    })),
-  };
 }
 
 interface UpdateInfo {
@@ -387,32 +337,7 @@ export default function SettingsPage({ appData, role, onAuthChange }: SettingsPa
     setExporting(true);
     setImportMessage(null);
     try {
-      const zip = new JSZip();
-      zip.file('data.json', JSON.stringify(appData.data, null, 2));
-
-      const filenames = collectPhotoFilenames(appData.data);
-      let skipped = 0;
-      for (const filename of filenames) {
-        try {
-          // authedFetch, not fetch: /photos/* requires a credential since #269,
-          // and a header is the right one here (this isn't an <img> tag).
-          const res = await authedFetch(`/photos/${encodeURIComponent(filename)}`);
-          if (!res.ok) { skipped++; continue; }
-          const blob = await res.blob();
-          zip.folder('photos')!.file(filename, blob);
-        } catch {
-          skipped++;
-        }
-      }
-
-      const content = await zip.generateAsync({ type: 'blob' });
-      const url = URL.createObjectURL(content);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `nagellacke-export-${new Date().toISOString().slice(0, 10)}.zip`;
-      a.click();
-      URL.revokeObjectURL(url);
-
+      const { skipped } = await downloadBackup(appData.data);
       if (skipped > 0) {
         setImportMessage({ type: 'warning', text: `Export abgeschlossen. ${skipped} Foto(s) konnten nicht exportiert werden.` });
       }
@@ -430,51 +355,22 @@ export default function SettingsPage({ appData, role, onAuthChange }: SettingsPa
 
     if (file.name.endsWith('.zip')) {
       try {
-        const zip = await JSZip.loadAsync(file);
-        const jsonEntry = zip.file('data.json');
-        if (!jsonEntry) {
+        const backup = await readBackup(file);
+        if (!backup) {
           setImportMessage({ type: 'error', text: 'Ungültige ZIP-Datei: data.json fehlt' });
           return;
         }
-        const jsonText = await jsonEntry.async('string');
-        const imported = JSON.parse(jsonText) as Partial<CoreAppData>;
-        const valid: CoreAppData = {
-          polishes:   Array.isArray(imported.polishes)   ? imported.polishes   : [],
-          customCats: Array.isArray(imported.customCats) ? imported.customCats : [],
-          manicures:  Array.isArray(imported.manicures)  ? imported.manicures  : [],
-          stickers:   Array.isArray(imported.stickers)   ? imported.stickers   : [],
-        };
+        const { data: imported, photos, photosFailed } = backup;
+        appData.importMerge(mergeData(appData.data, imported));
 
-        const filenameMap = new Map<string, string>();
-        let photosFailed = 0;
-        for (const [path, entry] of Object.entries(zip.files)) {
-          if (entry.dir || !path.startsWith('photos/')) continue;
-          const oldFilename = path.slice('photos/'.length);
-          if (!oldFilename) continue;
-          try {
-            const blob = await entry.async('blob');
-            const photoFile = new File([blob], oldFilename, { type: mimeTypeFromFilename(oldFilename) });
-            const newFilename = await uploadPhoto(photoFile);
-            filenameMap.set(oldFilename, newFilename);
-          } catch {
-            photosFailed++;
-          }
-        }
-
-        const remapped = filenameMap.size > 0 ? remapPhotoRefs(valid, filenameMap) : valid;
-        const merged = mergeData(appData.data, remapped);
-        appData.importMerge(merged);
-
+        const counts = `${imported.polishes.length} Lacke, ${imported.stickers.length} Sticker, ${imported.manicures.length} Maniküren, ${photos} Foto(s).`;
         if (photosFailed > 0) {
           setImportMessage({
             type: 'warning',
-            text: `Import abgeschlossen: ${valid.polishes.length} Lacke, ${valid.stickers.length} Sticker, ${valid.manicures.length} Maniküren, ${filenameMap.size} Foto(s). ${photosFailed} Foto(s) konnten nicht hochgeladen werden (Auth-Token gesetzt?).`,
+            text: `Import abgeschlossen: ${counts} ${photosFailed} Foto(s) konnten nicht hochgeladen werden (Auth-Token gesetzt?).`,
           });
         } else {
-          setImportMessage({
-            type: 'success',
-            text: `Import erfolgreich: ${valid.polishes.length} Lacke, ${valid.stickers.length} Sticker, ${valid.manicures.length} Maniküren, ${filenameMap.size} Foto(s).`,
-          });
+          setImportMessage({ type: 'success', text: `Import erfolgreich: ${counts}` });
         }
       } catch (e) {
         console.error('ZIP-Import fehlgeschlagen:', e);
@@ -487,13 +383,7 @@ export default function SettingsPage({ appData, role, onAuthChange }: SettingsPa
     const reader = new FileReader();
     reader.onload = () => {
       try {
-        const imported = JSON.parse(reader.result as string) as Partial<CoreAppData>;
-        const valid: CoreAppData = {
-          polishes:   Array.isArray(imported.polishes)   ? imported.polishes   : [],
-          customCats: Array.isArray(imported.customCats) ? imported.customCats : [],
-          manicures:  Array.isArray(imported.manicures)  ? imported.manicures  : [],
-          stickers:   Array.isArray(imported.stickers)   ? imported.stickers   : [],
-        };
+        const valid = parseCollection(reader.result as string);
         const merged = mergeData(appData.data, valid);
         appData.importMerge(merged);
         setImportMessage({ type: 'success', text: `Import erfolgreich: ${valid.polishes.length} Lacke, ${valid.stickers.length} Sticker, ${valid.manicures.length} Maniküren.` });

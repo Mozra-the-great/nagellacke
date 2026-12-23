@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { useAppData, shouldShowFinishMigrationNotice, loadSyncConfig, hasLocalOnlyAck, setLocalOnlyAck } from './useAppData';
+import { useAppData, shouldShowFinishMigrationNotice, countLiveRecords, loadSyncConfig, hasLocalOnlyAck, setLocalOnlyAck } from './useAppData';
 import { SnackbarProvider } from './components/Snackbar';
 import LocalLoadErrorNotice from './components/LocalLoadErrorNotice';
 import FinishMigrationNotice from './components/FinishMigrationNotice';
@@ -22,8 +22,11 @@ import AccountLinkPage from './pages/AccountLinkPage';
 import { accountRouteForHash } from './utils/account';
 import { refreshInstanceConfig, useInstanceConfig, useInstanceConfigLoaded, introGateVisible, brandingLogoSrc, DEFAULT_NAME, DEFAULT_TITLE } from './utils/instance';
 import { clearPhotoToken } from './utils/photoToken';
+import { movingNoticeApplies } from './utils/movingNotice';
+import { serverBase } from './utils/serverBase';
 import type { Role } from './utils/auth';
 import MainNav from './components/MainNav';
+import MovingNoticeBanner from './components/MovingNoticeBanner';
 import type { NavItem, Tab } from './components/MainNav';
 import styles from './App.module.css';
 
@@ -185,6 +188,15 @@ export default function App() {
             Konto erstellen oder anmelden
           </button>
         </div>
+      )}
+
+      {instanceConfig?.movingNotice && movingNoticeApplies(instanceConfig.movingNotice, window.location.origin, serverBase()) && (
+        <MovingNoticeBanner
+          notice={instanceConfig.movingNotice}
+          data={appData.data}
+          entries={countLiveRecords(appData.data)}
+          provider={loadSyncConfig()?.provider ?? null}
+        />
       )}
 
       <main className={styles.main}>

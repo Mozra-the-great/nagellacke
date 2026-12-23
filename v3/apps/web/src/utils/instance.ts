@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { serverBase } from './serverBase';
+import { readMovingNotice, type MovingNotice } from './movingNotice';
 
 /**
  * What the server says it offers, from the public GET /api/instance-config (#324).
@@ -21,6 +22,8 @@ export interface InstanceConfig {
     logoUrl: string | null;
     introText: string | null;
   };
+  /** The server announces a new address; null = it does not. */
+  movingNotice: MovingNotice | null;
 }
 
 /** The app's own names, used whenever the server says nothing (#324 S8). */
@@ -65,6 +68,7 @@ export async function fetchInstanceConfig(signal?: AbortSignal): Promise<Instanc
         logoUrl: typeof b.logoUrl === 'string' ? b.logoUrl : null,
         introText: typeof b.introText === 'string' ? b.introText : null,
       },
+      movingNotice: readMovingNotice(d.movingNotice),
     };
   } catch {
     return null;
