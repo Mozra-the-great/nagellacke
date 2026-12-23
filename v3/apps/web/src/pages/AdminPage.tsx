@@ -521,6 +521,13 @@ export default function AdminPage() {
           </div>
         </label>
 
+        {settings?.mailLimit && (
+          <p className={styles.fieldHelpText}>
+            In den letzten 24 Stunden {settings.mailLimit.used} von höchstens {settings.mailLimit.limit} E-Mails versendet. Danach
+            verschickt der Server keine weiteren, auch keine Testmails (Umgebungsvariable <code>MAIL_DAILY_LIMIT</code>).
+          </p>
+        )}
+
         <label className={styles.field}>
           <span>App-URL {settings && <span className={styles.fieldHint}>({sourceBadge(settings.appUrlSource)})</span>}</span>
           <input value={appUrl} onChange={(e) => setAppUrl(e.target.value)} placeholder="https://nagellack.example.de" inputMode="url" />

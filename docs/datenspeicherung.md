@@ -12,6 +12,7 @@
 /opt/nagellacke/v3/server/data/ai_config.json ← KI-Provider/Schlüssel (mode 0600, optional)
 /opt/nagellacke/v3/server/data/ai_jobs.json   ← laufende/abgeschlossene KI-Hintergrundjobs
 /opt/nagellacke/v3/server/data/schedule.json  ← Berichts-Zeitpläne, pro Benutzer (optional)
+/opt/nagellacke/v3/server/data/mail_limit.json ← Zeitpunkte der Mails der letzten 24 Stunden, ohne Adressen (nur mit MAIL_DAILY_LIMIT)
 /opt/nagellacke/v3/server/data/branding.json  ← Branding der Instanz (+ branding/ für das Logo, optional)
 /opt/nagellacke/v3/server/data/legal.json     ← Impressum/Datenschutz der Instanz (optional)
 /opt/nagellacke/v3/server/data/audit.json     ← Protokoll der Admin-Aktionen (begrenzt)

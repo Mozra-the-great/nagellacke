@@ -1,5 +1,6 @@
 import * as nodemailer from 'nodemailer';
 import { getServerSettings } from './db';
+import { takeMailSlot } from './mailLimit';
 
 interface SmtpConfig {
   host: string;
@@ -49,6 +50,7 @@ export async function sendHtmlEmail(to: string, subject: string, html: string, h
     auth: { user: cfg.user, pass: cfg.pass },
   });
 
+  takeMailSlot();
   await transporter.sendMail({
     from: cfg.from,
     to,
@@ -124,6 +126,7 @@ export async function sendTestEmail(to: string, override?: Partial<SmtpConfig>):
   // ("Invalid login: 535 ...") surface the destination host/port and the
   // upstream SMTP server's own response text, not the credential we sent.
   // The AI providers do need masking; ai.ts does that where it builds the error.
+  takeMailSlot();
   await transporter.sendMail({
     from: cfg.from,
     to,
