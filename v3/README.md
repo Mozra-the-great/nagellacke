@@ -33,7 +33,7 @@ npm run dev:server
 npm run dev:web
 ```
 
-The server picks `PORT` (default `3000`) from the environment; production installs listen on 3000 and serve the built web app themselves. On first start it prints the API key to the console, and the first account that registers becomes admin.
+The server picks `PORT` (default `3000`) from the environment; production installs listen on 3000 and serve the built web app themselves. On first start it generates an API key in `data/.api_key` (the log names the file, never the key), and the first account that registers becomes admin.
 
 ## Build and test
 

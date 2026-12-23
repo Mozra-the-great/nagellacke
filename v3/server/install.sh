@@ -102,5 +102,6 @@ echo "╔═══════════════════════�
 echo "║  Nagellacke v3 läuft!                           ║"
 echo "║  http://$IP:$PORT                               ║"
 echo "║                                                  ║"
-echo "║  API-Schlüssel: journalctl -u $SERVICE_NAME -n 20 ║"
+echo "║  Das erste registrierte Konto wird Admin.        ║"
 echo "╚══════════════════════════════════════════════════╝"
+echo "  API-Schlüssel (nur bei Bedarf): sudo cat $DATA_DIR/.api_key"
