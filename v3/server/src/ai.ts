@@ -80,6 +80,18 @@ function transportError(what: string, e: unknown): Error {
   return new Error(reason ? `${what} (${String(reason)})` : what);
 }
 
+/**
+ * Time limit for one provider request, headers and body together. fetch itself
+ * waits up to 300 s for the headers and again for the body, and jobs run one at a
+ * time, so a hanging provider held up everybody's jobs for minutes.
+ *
+ * Per request, not per job: a researched job makes up to MAX_TOOL_ROUNDS + 1 of
+ * them, plus one without search as a fallback. The web app stops waiting for a
+ * whole job after 120 s (Auto-Fill) or 180 s (Smart-Cart), so a single answer that
+ * takes longer than this comes too late for the user who is waiting for it.
+ */
+export const PROVIDER_TIMEOUT_MS = 120_000;
+
 /** POSTs one completion request and returns the parsed answer; see above for what it throws. */
 async function postToProvider(
   provider: string,
@@ -88,6 +100,10 @@ async function postToProvider(
   apiKey: string,
   body: Record<string, unknown>,
 ): Promise<unknown> {
+  const signal = AbortSignal.timeout(PROVIDER_TIMEOUT_MS);
+  const timeoutError = () => new Error(
+    `${provider} hat nicht innerhalb von ${PROVIDER_TIMEOUT_MS / 1000} Sekunden geantwortet. Bitte später erneut versuchen.`,
+  );
   let res: Response;
   try {
     res = await fetch(url, {
@@ -97,14 +113,17 @@ async function postToProvider(
       // On a redirect to another host fetch drops Authorization but would pass
       // x-goog-api-key on. Neither API redirects, so refuse it.
       redirect: 'error',
+      signal,
     });
   } catch (e) {
+    if (signal.aborted) throw timeoutError();
     throw transportError(`Anfrage an ${provider} fehlgeschlagen`, e);
   }
   if (!res.ok) throw httpError(provider, res.status, await res.text().catch(() => ''), apiKey);
   try {
     return await res.json();
   } catch (e) {
+    if (signal.aborted) throw timeoutError();
     throw transportError(`${provider} hat keine lesbare Antwort geliefert`, e);
   }
 }
