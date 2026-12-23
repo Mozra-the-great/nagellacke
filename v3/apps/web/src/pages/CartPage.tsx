@@ -11,7 +11,7 @@ import NailBottle from '../components/NailBottle';
 import { useSnackbar } from '../components/Snackbar';
 import { useFocusTrap } from '../hooks/useFocusTrap';
 import { plural } from '../utils/plural';
-import { hasServerSync, startAutofillJob, startSmartCartJob, pollAiJob } from '../utils/ai';
+import { hasServerSync, startAutofillJob, startSmartCartJob, pollAiJob, AiPollTimeoutError } from '../utils/ai';
 import type { AiJobTraceStep } from '../utils/ai';
 import { usePhotoUrl } from '../utils/photoToken';
 import { loadCollectionView, saveCollectionView } from '../utils/collectionView';
@@ -86,7 +86,7 @@ export default function CartPage({ appData }: { appData: AppData }) {
 
   // ── Smart-Cart prompt ──
   const [prompt, setPrompt] = useState('');
-  const [smartCartStatus, setSmartCartStatus] = useState<'idle' | 'running' | 'error'>('idle');
+  const [smartCartStatus, setSmartCartStatus] = useState<'idle' | 'running' | 'late' | 'error'>('idle');
   const [smartCartError, setSmartCartError] = useState('');
   const [smartCartTrace, setSmartCartTrace] = useState<AiJobTraceStep[]>([]);
   const [showTrace, setShowTrace] = useState(false);
@@ -109,6 +109,9 @@ export default function CartPage({ appData }: { appData: AppData }) {
       setPrompt('');
       setSmartCartStatus('idle');
     } catch (e) {
+      // Not a failure: the job goes on and adds its suggestions later. Calling it an
+      // error invites a second run, which would add them twice.
+      if (e instanceof AiPollTimeoutError) { setSmartCartStatus('late'); return; }
       setSmartCartError(e instanceof Error ? e.message : 'Unbekannter Fehler');
       setSmartCartStatus('error');
     }
@@ -151,6 +154,13 @@ export default function CartPage({ appData }: { appData: AppData }) {
               placeholder="Was möchtest du deiner Sammlung hinzufügen?"
               disabled={smartCartStatus === 'running'}
             />
+            {smartCartStatus === 'late' && (
+              <div className={styles.noticeBanner} role="status">
+                Die Recherche dauert länger als üblich und läuft auf dem Server weiter. Gefundene Vorschläge
+                erscheinen im Einkaufswagen, sobald du die Seite neu lädst oder etwas änderst. Bitte nicht
+                gleich noch einmal starten, sonst können Vorschläge doppelt ankommen.
+              </div>
+            )}
             {smartCartStatus === 'error' && <div className={styles.errorBanner}>{smartCartError}</div>}
             <button
               className={styles.smartCartBtn}

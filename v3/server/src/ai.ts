@@ -2,7 +2,7 @@ import { v4 as uuidv4 } from 'uuid';
 import type { FinishType, Polish } from '@nagellacke/core';
 import { FINISH_OPTIONS } from '@nagellacke/core';
 import {
-  getAiConfig, getNextPendingAiJob, updateAiJob, getData, setData, aiAllowed,
+  getAiConfig, getNextPendingAiJob, updateAiJob, getData, setData, aiAllowed, failInterruptedAiJobs,
 } from './db';
 import type { AiConfig, AiJob, AiJobTraceStep } from './db';
 import type { WebSearchConfig } from './websearch';
@@ -513,6 +513,19 @@ export async function processAiJobQueue(): Promise<void> {
     // Pick up any further pending jobs without waiting for the interval tick.
     setImmediate(() => { void processAiJobQueue(); });
   }
+}
+
+/**
+ * Called once when the server starts: ends the jobs the last process did not finish,
+ * then works off the pending ones. Jobs are normally picked up right after they are
+ * queued; the interval only catches what was left pending after a restart.
+ */
+export function startAiJobQueue(): NodeJS.Timeout {
+  const interrupted = failInterruptedAiJobs();
+  if (interrupted > 0) console.warn(`[ai] ${interrupted} beim Neustart unterbrochene(r) KI-Job(s) als Fehler beendet.`);
+  const timer = setInterval(() => { void processAiJobQueue(); }, 30 * 1000);
+  void processAiJobQueue();
+  return timer;
 }
 
 export function isAiConfigured(config: AiConfig = getAiConfig()): boolean {

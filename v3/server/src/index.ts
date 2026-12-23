@@ -31,7 +31,7 @@ import {
 } from './db';
 import { resolveBranding, resolvePreset, parseBrandingInput, NAILVAULT_WORDMARK_SVG } from './branding';
 import type { ScheduleConfig, AiConfig, AiJob, UserRole, ServerSettings, User } from './db';
-import { processAiJobQueue, isAiConfigured, testAiConnection } from './ai';
+import { processAiJobQueue, startAiJobQueue, isAiConfigured, testAiConnection } from './ai';
 import type { SearchBackend } from './websearch';
 import { assertPublicOutboundUrl, OutboundBlockedError } from './outbound';
 import { generateReportHtml, getPeriodBounds } from './report';
@@ -3410,11 +3410,7 @@ async function main() {
   runRetentionJobs();
   setInterval(() => { runRetentionJobs(); }, 60 * 60 * 1000);
 
-  // ── AI job queue safety net ────────────────────────────────────────────────
-  // Jobs are normally picked up immediately (see setImmediate calls above); this
-  // interval just catches anything left pending after a restart.
-  setInterval(() => { void processAiJobQueue(); }, 30 * 1000);
-  void processAiJobQueue();
+  startAiJobQueue();
 
   try {
     await app.listen({ port: PORT, host: '0.0.0.0' });
