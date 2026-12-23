@@ -200,6 +200,8 @@ if systemctl is-active --quiet "$SERVICE_NAME"; then
   echo ""
   echo -e "  🌐  Erreichbar unter:  ${CYAN}http://${IP}:${PORT}${NC}"
   echo -e "  💾  Daten gespeichert: ${CYAN}${INSTALL_DIR}/v3/server/data/${NC}"
+  echo -e "  👤  Das erste registrierte Konto wird Admin."
+  echo -e "  🔑  API-Schlüssel (nur bei Bedarf): ${CYAN}sudo cat ${INSTALL_DIR}/v3/server/data/.api_key${NC}"
   echo ""
   echo -e "  Nützliche Befehle:"
   echo -e "  ${YELLOW}systemctl status ${SERVICE_NAME}${NC}    – Status anzeigen"

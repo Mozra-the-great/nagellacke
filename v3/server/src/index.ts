@@ -162,6 +162,25 @@ if (fs.existsSync(API_KEY_FILE)) {
   API_KEY_IS_NEW = true;
 }
 
+/**
+ * Printed after the start that created the key. Says where the key is, never what it
+ * is: the log outlives this moment, is shipped and shared, and GET /api/logs returns
+ * it, while the key is a root credential. The function is given only the path.
+ */
+export function newApiKeyNotice(file: string): string {
+  const fullPath = path.resolve(file);
+  return [
+    '',
+    'Ein neuer API-Schlüssel wurde erzeugt. Er steht aus Sicherheitsgründen nicht im Log, sondern in der Datei:',
+    `  ${fullPath}`,
+    'Anzeigen:',
+    `  sudo cat "${fullPath}"`,
+    `  docker exec <container> cat "${fullPath}"   (im Container-Betrieb)`,
+    'Meist wird er nicht gebraucht: Das erste registrierte Konto ist automatisch Admin.',
+    '',
+  ].join('\n');
+}
+
 /** Age of the current key in days, or null if it can't be determined. */
 function apiKeyAgeDays(): number | null {
   try {
@@ -3400,11 +3419,7 @@ async function main() {
   try {
     await app.listen({ port: PORT, host: '0.0.0.0' });
     if (API_KEY_IS_NEW) {
-      console.log('\n┌─────────────────────────────────────────────────────┐');
-      console.log(`│  API-Schlüssel: ${API_KEY.padEnd(38)}│`);
-      console.log('│  (Unter Einstellungen ⚙ eintragen)                  │');
-      console.log('│  Nur einmalig angezeigt — danach: cat data/.api_key  │');
-      console.log('└─────────────────────────────────────────────────────┘\n');
+      console.log(newApiKeyNotice(API_KEY_FILE));
     } else {
       const age = apiKeyAgeDays();
       if (age !== null && age >= API_KEY_MAX_AGE_DAYS) {

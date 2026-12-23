@@ -26,6 +26,7 @@ Format orientiert sich an [Keep a Changelog](https://keepachangelog.com/de/1.0.0
 
 ### Geändert
 
+- Sicherheit: Der Server schreibt seinen API-Schlüssel beim ersten Start nicht mehr ins Log, sondern nennt nur die Datei (`data/.api_key`, im Container `/data/.api_key`) und wie man sie liest. Der Schlüssel ist ein De-facto-Root-Zugang, und das Log ist auch über `GET /api/logs` abrufbar. Für die Einrichtung wird er nicht gebraucht: Das erste registrierte Konto ist automatisch Admin. **Bestehende Installationen:** Der Schlüssel kann noch in alten Logs stehen; wer sie weitergibt oder zentral sammelt, sollte ihn rotieren (Admin → API-Schlüssel & Update).
 - CI: `claude-review` ist jetzt ein gestaffelter Claude-Review. Agenten mit festem
   Modell in `.claude/agents/review-*.md`: Haiku-Triage, Sonnet für CLAUDE.md- und
   Doku-Prüfung, zwei Opus-Bugsucher, ein Opus-Security-Reviewer nach Anthropics

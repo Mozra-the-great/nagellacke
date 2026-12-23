@@ -279,6 +279,19 @@ describe('.api_key startup validation (PR #216 review item 3)', () => {
   });
 });
 
+describe('notice about a newly created .api_key', () => {
+  it('names the file and how to read it; the key itself is not even passed in', async () => {
+    const { dir, apiKey } = await createTestApp();
+    const { newApiKeyNotice } = await import('./index');
+    const file = path.join(dir, '.api_key');
+    const notice = newApiKeyNotice(file);
+    expect(notice).toContain(`sudo cat "${file}"`);
+    expect(notice).toContain(`docker exec <container> cat "${file}"`);
+    expect(apiKey).toMatch(/^[0-9a-f]{48}$/);
+    expect(notice).not.toContain(apiKey);
+  });
+});
+
 describe('last-admin and self-delete protection', () => {
   it('refuses to demote the last admin', async () => {
     const { app, dir } = await createTestApp();

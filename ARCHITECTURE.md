@@ -139,7 +139,7 @@ Die App ist für **eine Handvoll Personen** auf einem **privaten Server** ausgel
 
 ### API-Key-Authentifizierung
 
-Ein statischer API-Schlüssel im HTTP-Header (`X-Api-Key`) ist für Admin-Operationen im Heimnetz ausreichend; seit #173 akzeptieren dieselben Endpunkte alternativ ein Admin-JWT. Der Schlüssel wird beim ersten Start generiert (`crypto.randomBytes(24).toString("hex")`), in `data/.api_key` persistiert (0o600) und einmalig in der Konsole ausgegeben. Rotierbar über `/api/admin/api-key/rotate` oder durch Löschen der Datei + Neustart.
+Ein statischer API-Schlüssel im HTTP-Header (`X-Api-Key`) ist für Admin-Operationen im Heimnetz ausreichend; seit #173 akzeptieren dieselben Endpunkte alternativ ein Admin-JWT. Der Schlüssel wird beim ersten Start generiert (`crypto.randomBytes(24).toString("hex")`), in `data/.api_key` persistiert (0o600); das Log nennt nur den Pfad der Datei, nie den Schlüssel. Rotierbar über `/api/admin/api-key/rotate` oder durch Löschen der Datei + Neustart.
 
 ### Passwort-Hashing
 

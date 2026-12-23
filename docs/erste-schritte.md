@@ -1,12 +1,15 @@
 # Erster Start — API-Schlüssel einrichten
 
-Beim ersten Start wird ein Schlüssel generiert und in der Konsole angezeigt:
+Am einfachsten: die Web-App öffnen und ein Konto registrieren. Das **erste Konto wird automatisch Admin**, auch bei abgeschalteter Registrierung. Den API-Schlüssel brauchst du dann nicht.
 
-```
-┌─────────────────────────────────────────────────────┐
-│  API-Schlüssel: a3f8c2d1...                         │
-│  (In der App unter Einstellungen ⚙ eingeben)        │
-└─────────────────────────────────────────────────────┘
+Der Schlüssel ist der zweite Weg, zum Beispiel wenn kein Konto Admin ist. Er wird beim ersten Start erzeugt und liegt in einer Datei, die nur der Dienst und root lesen können. Im Log steht nur ihr Pfad, nie der Schlüssel selbst:
+
+```bash
+# Installation mit install.sh
+sudo cat /opt/nagellacke/v3/server/data/.api_key
+
+# Container (DATA_DIR=/data)
+docker exec <container> cat /data/.api_key
 ```
 
 Diesen Schlüssel in der App unter **Mehr → Admin** ins Feld „API-Schlüssel“ eintragen. Damit richtest du **einmalig** ein Admin-Konto ein (Benutzername + Passwort, mindestens 8 Zeichen); danach genügt die normale Anmeldung, und der Schlüssel wird für die Verwaltung nicht mehr gebraucht. Er wird im Browser gespeichert.
@@ -17,11 +20,6 @@ Diesen Schlüssel in der App unter **Mehr → Admin** ins Feld „API-Schlüssel
 > Wer den Schlüssel hat, kann effektiv beliebigen Code auf dem Server zur Ausführung
 > bringen. Genauso vertraulich behandeln wie ein root-Passwort — nicht in Screenshots,
 > Chats oder Tickets teilen. (#73)
-
-Schlüssel später abrufen:
-```bash
-cat /opt/nagellacke/v3/server/data/.api_key
-```
 
 ## Schlüssel rotieren
 
@@ -37,10 +35,10 @@ curl -X POST http://localhost:3000/api/admin/api-key/rotate \
   -H "X-Api-Key: $ALTER_SCHLUESSEL"
 
 # Variante 2 — ohne den aktuellen Schlüssel (z. B. wenn er verloren ist).
-# Erfordert Shell-Zugriff; der neue Schlüssel steht beim Start in der Konsole.
-rm /opt/nagellacke/v3/server/data/.api_key
-systemctl restart nagellacke-v3
-journalctl -u nagellacke-v3 -n 20
+# Erfordert Shell-Zugriff; der Server legt beim Start eine neue Datei an.
+sudo rm /opt/nagellacke/v3/server/data/.api_key
+sudo systemctl restart nagellacke-v3
+sudo cat /opt/nagellacke/v3/server/data/.api_key
 ```
 
 Danach den neuen Schlüssel in der App unter **Mehr → Admin** eintragen. Mit einem Admin-Konto rotierst du den Schlüssel im Tab **Admin → API-Schlüssel & Update → API-Schlüssel rotieren**.
