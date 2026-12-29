@@ -40,7 +40,7 @@ nagellacke/
 ├── .github/                  ← Workflows (CI, Pages, Release, Review, Labels, Android-Release manuell), labels.json
 ├── install.sh                ← Installer/Updater (Debian/Ubuntu, systemd)
 ├── CHANGELOG.md              ← Vollständige Versionshistorie
-└── v3/                       ← Monorepo (npm workspaces, Node ≥24)
+└── v3/                       ← Monorepo (npm workspaces, Node 24.11+ in der 24er-Linie, oder ab 26)
     ├── package.json          ← Monorepo-Root, Scripts für alle Workspaces
     ├── packages/
     │   ├── core/             ← @nagellacke/core — Typen, Logic, Merge-Algo, Konstanten
