@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { screen } from '@testing-library/dom';
 import {
-  account, button, closePage, collection, DATA_KEY, eventually, logIn, openPage, openSection, openServerSync, PHOTO, polish,
+  ACCESS, account, button, closePage, collection, DATA_KEY, eventually, logIn, openPage, openSection, openServerSync, PHOTO, polish,
   settle, SIGNED_IN_BEFORE, storedText, SYNC_KEY, waitForCall,
 } from './harness';
 import type { Routes } from './harness';
@@ -15,7 +15,7 @@ const local = { [DATA_KEY]: collection(polish('a', { photo: 'a.jpg' }), polish('
 const remote = local[DATA_KEY];
 
 describe('signed photo links (#269, #352)', () => {
-  /** The collection as it looks once the session is back; see the test marked "fails" for the very first view. */
+  /** The collection opened from another section, once the session is back. */
   const openCollection = async (routes: Routes, sync: Record<string, unknown> = SIGNED_IN_BEFORE) => {
     const page = await openPage({ routes, storage: { ...sync, ...local } });
     await openSection(page.user, 'Mehr');
@@ -24,15 +24,29 @@ describe('signed photo links (#269, #352)', () => {
     return page;
   };
 
-  // Known gap in the React version: the page asks for the photo token before the refresh
-  // cookie has been traded for a session, gives up, and never asks again. Until another
-  // section was opened, every photo stays broken after a reload. When this starts to
-  // pass, turn it into a normal test.
-  it.fails('signs the photos on the first page after a reload', async () => {
+  // The page is on screen before the refresh cookie has been traded for a session, so it
+  // has to ask for the photo token (again) once the session is there.
+  it('signs the photos on the first page after a reload', async () => {
     const { server } = await openPage({ routes: account('user', remote), storage: { ...SIGNED_IN_BEFORE, ...local } });
-    await waitForCall(server, 'POST /api/sync/push');
+    await eventually(() => expect(photoSources().sort()).toEqual([
+      `/photos/a.jpg?t=${PHOTO}`, `/photos/b%20c.jpg?t=${PHOTO}`,
+    ]));
     await settle();
-    expect(photoSources()).toContain(`/photos/a.jpg?t=${PHOTO}`);
+    const asked = server.to('GET /api/photos/token');
+    expect(asked).toHaveLength(1);
+    expect(asked[0].headers.authorization).toBe(`Bearer ${ACCESS}`);
+    for (const secret of [ACCESS, PHOTO]) expect(storedText()).not.toContain(secret);
+  });
+
+  it('asks for no token when the session cannot be restored', async () => {
+    const { server } = await openPage({
+      routes: { ...account('user', remote), 'POST /api/auth/refresh': { status: 401, json: { error: 'x' } } },
+      storage: { ...SIGNED_IN_BEFORE, ...local },
+    });
+    await waitForCall(server, 'POST /api/auth/refresh');
+    await settle();
+    expect(photoSources().sort()).toEqual(['/photos/a.jpg', '/photos/b%20c.jpg']);
+    expect(server.to('GET /api/photos/token')).toHaveLength(0);
   });
 
   it('fetches one token for all photos and signs every link with it', async () => {
