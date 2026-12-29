@@ -83,7 +83,7 @@ nagellacke/
     │       └── websearch.ts ← eigener web_search-Tool-Server (DuckDuckGo/SearXNG/Brave)
     ├── apps/
     │   └── web/            ← Web-App (React 19 + TypeScript + Vite)
-    └── package.json        ← Monorepo-Root (npm workspaces, Node ≥24)
+    └── package.json        ← Monorepo-Root (npm workspaces, Node 24.11+ in der 24er-Linie, oder ab 26)
 ```
 
 ## Technik

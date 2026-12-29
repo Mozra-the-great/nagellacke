@@ -12,6 +12,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
+import { nodeSatisfies } from './nodeRange';
 
 export interface UpdateStep {
   /** Shown in the status endpoint and the UI, so it is German like the rest of the surface. */
@@ -293,6 +294,39 @@ export function publishWebBuild(appRoot: string, publicDir: string): void {
   fs.renameSync(staging, publicDir);
 }
 
+/** Runs a command and returns its stdout, or null when it is missing, fails or times out. */
+export type ProbeFn = (cmd: string, args: string[], cwd: string, env: NodeJS.ProcessEnv) => string | null;
+
+const defaultProbe: ProbeFn = (cmd, args, cwd, env) => {
+  const r = spawnSync(cmd, args, { cwd, env, stdio: 'pipe', timeout: 5_000 });
+  return r.error || r.status !== 0 ? null : r.stdout.toString();
+};
+
+/**
+ * Compares the Node that will run npm with what the fetched version asks for. Returns the
+ * message for the admin, or null when it fits or cannot be told.
+ *
+ * npm refuses an unsuitable Node by itself (engine-strict in v3/.npmrc), but only after the
+ * checkout has been reset: the install is then left with new sources next to the old
+ * build, and reports the new version number while the old code runs. This runs between
+ * the fetch and the reset, when nothing has changed yet. `node` is looked up in the PATH
+ * like npm does it, since that can be another one than the service itself runs on.
+ */
+export function unsuitableNode(appRoot: string, env: NodeJS.ProcessEnv, probe: ProbeFn = defaultProbe): string | null {
+  const manifest = probe('git', ['show', 'FETCH_HEAD:v3/package.json'], appRoot, env);
+  const version = probe('node', ['--version'], appRoot, env)?.trim();
+  if (!manifest || !version) return null;
+  let range: unknown;
+  try {
+    range = (JSON.parse(manifest) as { engines?: { node?: unknown } }).engines?.node;
+  } catch {
+    return null;
+  }
+  if (typeof range !== 'string' || nodeSatisfies(version, range) !== false) return null;
+  return `Die neue Version braucht Node.js ${range}, installiert ist ${version}. Es wurde nichts geändert, der Server läuft unverändert weiter. `
+    + 'Node.js zuerst auf dem Server aktualisieren; die Schritte stehen in docs/installation.md im Repository, Abschnitt „Node.js“.';
+}
+
 export interface RunUpdateOptions {
   appRoot: string;
   dataDir: string;
@@ -302,9 +336,11 @@ export interface RunUpdateOptions {
   env?: NodeJS.ProcessEnv;
   now?: () => number;
   publish?: (appRoot: string, publicDir: string) => void;
+  probe?: ProbeFn;
 }
 
 const PUBLISH_LABEL = 'Web-App veröffentlichen';
+const NODE_CHECK_LABEL = 'Node.js-Version prüfen';
 
 /**
  * Runs every step in order, persisting the state before and after each one, and
@@ -318,6 +354,7 @@ export async function runUpdate(options: RunUpdateOptions): Promise<UpdateState>
     env = process.env,
     now = Date.now,
     publish = publishWebBuild,
+    probe = defaultProbe,
   } = options;
 
   const steps = buildUpdateSteps(appRoot);
@@ -351,6 +388,12 @@ export async function runUpdate(options: RunUpdateOptions): Promise<UpdateState>
     const result = await spawn(step, childEnv);
     if (result.status !== 0) {
       return fail(step.label, result.status, stderrTail(result.stderr) || `${step.cmd} ${step.args.join(' ')} fehlgeschlagen`);
+    }
+
+    // Right after the fetch and before the reset: the last moment without any change.
+    if (index === 0) {
+      const problem = unsuitableNode(appRoot, childEnv, probe);
+      if (problem) return fail(NODE_CHECK_LABEL, null, problem);
     }
   }
 
