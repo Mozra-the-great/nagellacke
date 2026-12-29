@@ -5,9 +5,9 @@ import * as path from 'node:path';
 import type { FastifyInstance } from 'fastify';
 import {
   buildUpdateSteps, updateChildEnv, runUpdate, readUpdateState, writeUpdateState,
-  publishWebBuild, UPDATE_STALE_MS, detectDeployment, parseRepoSlug, DEFAULT_REPO_SLUG, spawnStep,
+  publishWebBuild, UPDATE_STALE_MS, detectDeployment, parseRepoSlug, DEFAULT_REPO_SLUG, spawnStep, unsuitableNode,
 } from './update';
-import type { SpawnFn, UpdateStep, GitProbeFn } from './update';
+import type { SpawnFn, UpdateStep, GitProbeFn, ProbeFn } from './update';
 
 /**
  * The bugs in #335 were all environment-shaped: every step of the update ran
@@ -177,7 +177,50 @@ describe('updateChildEnv', () => {
   });
 });
 
+/** What the fetched version asks for, and the Node in the PATH. */
+const nodeProbe = (range: string | null, version: string | null): ProbeFn => (cmd) => (
+  cmd === 'git' ? range && JSON.stringify({ engines: { node: range } }) : version
+);
+
+describe('unsuitableNode', () => {
+  const check = (range: string | null, version: string | null) => unsuitableNode('/opt/nagellacke', {}, nodeProbe(range, version));
+
+  it('names the required and the installed version and what to do', () => {
+    const message = check('^24.11.0 || >=26.0.0', 'v24.10.0\n');
+    expect(message).toContain('braucht Node.js ^24.11.0 || >=26.0.0, installiert ist v24.10.0');
+    expect(message).toContain('docs/installation.md');
+  });
+
+  it('says nothing when the version fits', () => {
+    expect(check('^24.11.0 || >=26.0.0', 'v24.11.0\n')).toBeNull();
+  });
+
+  it('leaves the decision to npm when it cannot tell', () => {
+    expect(check(null, 'v24.10.0')).toBeNull();
+    expect(check('>=24', null)).toBeNull();
+    expect(check('~26.1.0', 'v24.10.0')).toBeNull();
+    expect(unsuitableNode('/opt/nagellacke', {}, (cmd) => (cmd === 'git' ? 'not json' : 'v24.10.0'))).toBeNull();
+  });
+
+  it('asks for the fetched version, not the one on disk', () => {
+    const asked: string[] = [];
+    unsuitableNode('/opt/nagellacke', {}, (cmd, args) => { asked.push([cmd, ...args].join(' ')); return null; });
+    expect(asked).toEqual(['git show FETCH_HEAD:v3/package.json', 'node --version']);
+  });
+});
+
 describe('runUpdate', () => {
+  it('stops before the checkout is touched when the Node version does not fit', async () => {
+    const dir = tmp();
+    const { spawn, calls } = recordingSpawn();
+    const state = await runUpdate({ ...options(dir, spawn), probe: nodeProbe('^24.11.0 || >=26.0.0', 'v24.10.0') });
+
+    expect(calls.map((c) => c.step.label)).toEqual(['Quellcode holen']);
+    expect(state.phase).toBe('failed');
+    expect(state.step).toBe('Node.js-Version prüfen');
+    expect(readUpdateState(dir)?.error).toContain('installiert ist v24.10.0');
+  });
+
   function options(dir: string, spawn: SpawnFn, publish = (): void => {}) {
     return {
       appRoot: '/opt/nagellacke',
@@ -186,6 +229,7 @@ describe('runUpdate', () => {
       spawn,
       env: { NODE_ENV: 'production' },
       publish,
+      probe: (() => null) as ProbeFn,
     };
   }
 

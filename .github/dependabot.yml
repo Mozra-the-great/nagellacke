@@ -23,6 +23,11 @@ version: 2
 # the 24 line still arrive. Raise the bound together with the next runtime move
 # (Dockerfile, ci.yml, install.sh, engines), never on its own.
 #
+# Within Node 24, "engines" names the lowest version every locked package accepts
+# (engine-strict makes npm refuse the rest). A bump that raises it fails
+# server/src/nodeRange.test.ts: raise engines, install.sh and docs/installation.md with
+# it, or hold the bump back.
+#
 # TypeScript stays below 7 (#422). TypeScript 7 is the native compiler and ships no
 # JavaScript compiler API. tsup 9.0.0 (the latest release) builds the .d.ts files of
 # packages/core and packages/sync through that API: its own parseCompilerOptions calls

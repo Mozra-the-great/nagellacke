@@ -6,7 +6,7 @@
 sudo bash <(curl -fsSL https://raw.githubusercontent.com/Mozra-the-great/nagellacke/main/install.sh)
 ```
 
-Benötigt **Debian/Ubuntu** mit Node.js 24+. Nach der Installation erreichbar unter **http://SERVER-IP:3000**
+Benötigt **Debian/Ubuntu**. Node.js (24.11 oder neuer aus der 24er-Linie, oder ab 26) richtet das Skript bei Bedarf selbst ein. Nach der Installation erreichbar unter **http://SERVER-IP:3000**
 
 ## Update einspielen
 
@@ -21,9 +21,9 @@ Daten bleiben dabei **immer erhalten**.
 
 ### Node.js 24 erforderlich
 
-Server und Build brauchen **Node.js 24 oder neuer** (die aktuelle LTS-Linie; Node 20 ist seit April 2026 ohne Support, und aktuelle Build-Werkzeuge laufen darauf nicht mehr). `install.sh` erkennt eine ältere Node-Version, stellt die NodeSource-Paketquelle auf 24.x um und aktualisiert Node; liegt danach noch eine andere Installation (nvm, `/usr/local/bin`) vor dem apt-Paket im PATH, bricht es mit einer klaren Meldung ab. Die Daten bleiben unberührt.
+Server und Build brauchen **Node.js 24.11 oder neuer aus der 24er-Linie, oder Node.js ab 26**. Mit Node 24.0 bis 24.10 und mit Node 25 lassen sich die Build-Werkzeuge nicht installieren. `install.sh` erkennt eine unpassende Node-Version, stellt die NodeSource-Paketquelle auf 24.x um und aktualisiert Node; liegt danach noch eine andere Installation (nvm, `/usr/local/bin`) vor dem apt-Paket im PATH, oder ist Node 25 als Paket installiert, bricht es mit einer klaren Meldung ab. Die Daten bleiben unberührt.
 
-**Bestehende Installation mit Node 20 oder 22:** Das Update in der App bricht in diesem Fall im Schritt „Abhängigkeiten installieren“ mit `EBADENGINE` ab (`v3/.npmrc` setzt `engine-strict`); der laufende Server bleibt dabei unverändert in Betrieb. Dann einmal per Hand auf dem Server:
+**Bestehende Installation mit einer älteren Node-Version (auch 24.0 bis 24.10):** Das Update in der App bricht ab, der laufende Server bleibt dabei in Betrieb. Neuere App-Versionen prüfen das vorab im Schritt „Node.js-Version prüfen“ und ändern nichts; bis einschließlich 3.7.0 endet das Update erst im Schritt „Abhängigkeiten installieren“ mit `EBADENGINE`, und die App zeigt danach schon die neue Versionsnummer an, obwohl noch die alte läuft. In beiden Fällen einmal per Hand auf dem Server:
 
 ```bash
 sudo git -C /opt/nagellacke fetch origin main
@@ -31,7 +31,7 @@ sudo git -C /opt/nagellacke reset --hard origin/main
 sudo bash /opt/nagellacke/install.sh
 ```
 
-Wer Node selbst verwaltet (nvm, eigenes Paket), installiert Node 24 selbst und sorgt dafür, dass `/usr/bin/node` darauf zeigt, denn der systemd-Dienst startet genau dieses Binary.
+Wer Node selbst verwaltet (nvm, eigenes Paket), installiert eine passende Version selbst und sorgt dafür, dass `/usr/bin/node` darauf zeigt, denn der systemd-Dienst startet genau dieses Binary.
 
 ## Container-Deployment (Docker)
 

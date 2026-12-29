@@ -36,39 +36,47 @@ info "Installiere Abhängigkeiten (git, curl, gnupg, sudo)…"
 apt-get install -y -qq git curl ca-certificates gnupg sudo
 
 # ── 2. Node.js 24 ──
-# The server and its build need Node >= 24 (the current LTS line; Node 20 reached
-# end of life in April 2026 and the build tools no longer run on it). An install
-# with an older Node is upgraded here: NodeSource's documented signed-apt-repo
+# The server and its build need Node 24.11 or later in the 24 line, or 26 and up
+# (the build tools refuse 25; same range as "engines" in v3/package.json, keep both
+# in step). An install with an older Node, an early 24 included, is upgraded here:
+# NodeSource's documented signed-apt-repo
 # method instead of curl-pipe-bash verifies the repo's GPG signature and doesn't
 # hide setup failures behind a swallowed stderr. Rewriting nodesource.list also
 # moves an existing node_20.x/node_22.x source to 24.x, so `apt-get install`
 # really upgrades instead of keeping the old major.
-NODE_REQUIRED=24
-node_major() { node --version 2>/dev/null | grep -oP '(?<=v)\d+' || echo 0; }
-NODE_MAJOR=$(node_major)
-if ! command -v node &>/dev/null || [[ "$NODE_MAJOR" -lt "$NODE_REQUIRED" ]]; then
+NODE_LINE=24
+NODE_REQUIRED="24.11 oder neuer (24.x) oder ab 26"
+# node_ok <binary>: whether that Node is one of the supported versions.
+node_ok() {
+  local version major minor
+  version=$("$1" --version 2>/dev/null) || return 1
+  [[ "$version" =~ ^v([0-9]+)\.([0-9]+)\. ]] || return 1
+  major=${BASH_REMATCH[1]}; minor=${BASH_REMATCH[2]}
+  (( (major == 24 && minor >= 11) || major >= 26 ))
+}
+if ! node_ok node; then
   if command -v node &>/dev/null; then
-    warn "Gefundene Node.js-Version $(node --version) ist zu alt - Node.js ${NODE_REQUIRED} oder neuer wird benötigt (Node 20 ist seit April 2026 ohne Support)."
+    warn "Gefundene Node.js-Version $(node --version) passt nicht - benötigt wird Node.js ${NODE_REQUIRED}."
   fi
-  info "Installiere Node.js ${NODE_REQUIRED}…"
+  info "Installiere Node.js ${NODE_LINE}…"
   mkdir -p /etc/apt/keyrings
   curl -fsSL https://deb.nodesource.com/gpgkey/nodesource-repo.gpg.key \
     | gpg --dearmor --yes -o /etc/apt/keyrings/nodesource.gpg
-  echo "deb [signed-by=/etc/apt/keyrings/nodesource.gpg] https://deb.nodesource.com/node_${NODE_REQUIRED}.x nodistro main" \
+  echo "deb [signed-by=/etc/apt/keyrings/nodesource.gpg] https://deb.nodesource.com/node_${NODE_LINE}.x nodistro main" \
     > /etc/apt/sources.list.d/nodesource.list
   apt-get update -qq
   apt-get install -y -qq nodejs
   hash -r
-  NODE_MAJOR=$(node_major)
-  if [[ "$NODE_MAJOR" -lt "$NODE_REQUIRED" ]]; then
-    error "Node.js ${NODE_REQUIRED}+ erforderlich, aktiv ist aber $(node --version 2>/dev/null || echo 'keine Version') ($(command -v node || echo '-')). Vermutlich liegt eine andere Installation (nvm, /usr/local/bin, Snap) vor dem apt-Paket im PATH. Entfernen oder aktualisieren, dann install.sh erneut ausführen."
+  if ! node_ok node; then
+    error "Node.js ${NODE_REQUIRED} erforderlich, aktiv ist aber $(node --version 2>/dev/null || echo 'keine Version') ($(command -v node || echo '-')). Vermutlich liegt eine andere Installation (nvm, /usr/local/bin, Snap) vor dem apt-Paket im PATH, oder ein neueres apt-Paket (Node 25) ist installiert. Entfernen oder aktualisieren, dann install.sh erneut ausführen."
   fi
 else
   success "Node.js bereits installiert ($(node --version))"
 fi
-# The systemd unit starts /usr/bin/node, not whatever is first in root's PATH.
-if [ -x /usr/bin/node ] && [ "$(/usr/bin/node --version | grep -oP '(?<=v)\d+')" -lt "$NODE_REQUIRED" ]; then
-  error "/usr/bin/node ist $(/usr/bin/node --version), der Dienst startet aber genau dieses Binary. Node.js ${NODE_REQUIRED}+ muss dort liegen (apt-Paket 'nodejs' aus NodeSource ${NODE_REQUIRED}.x)."
+# The systemd unit starts /usr/bin/node, not whatever is first in root's PATH. It only
+# runs the finished build, so here any Node from 24 on is enough.
+if [ -x /usr/bin/node ] && [ "$(/usr/bin/node --version | grep -oP '(?<=v)\d+')" -lt "$NODE_LINE" ]; then
+  error "/usr/bin/node ist $(/usr/bin/node --version), der Dienst startet aber genau dieses Binary. Node.js ${NODE_LINE}+ muss dort liegen (apt-Paket 'nodejs' aus NodeSource ${NODE_LINE}.x)."
 fi
 
 # ── 3. Clone or update repo ──
