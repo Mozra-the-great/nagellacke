@@ -70,6 +70,11 @@ jobs:
       - name: Build web
         run: npm run build:web
 
+      - name: Check Svelte components
+        # tsc does not look into .svelte files. Only here, not in the build script: that
+        # one also runs on every self-hosted server during an update.
+        run: npm run check -w apps/web
+
       - name: Test
         # Not core only, despite the old label: the root script is
         # `--workspaces --if-present`, so this covers core, server and web.
