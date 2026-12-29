@@ -182,6 +182,18 @@ export function saveAiEnabled(value: boolean): void {
  */
 let sessionTokens: { serverToken?: string; serverRefreshToken?: string } = {};
 
+const sessionListeners = new Set<() => void>();
+
+/**
+ * Registers `fn` to run whenever an access token becomes available where there was
+ * none: after a sign-in, and after a reload once restoreSession() has traded the
+ * cookie. Anything the first page asks for with a credential needs this, because it
+ * is on screen before that exchange is done.
+ */
+export function onServerSession(fn: () => void): void {
+  sessionListeners.add(fn);
+}
+
 /** Everything except the credentials — this is the part that is safe to persist. */
 type PersistedSyncConfig = Omit<SyncConfig, 'serverToken' | 'serverRefreshToken'>;
 
@@ -208,11 +220,13 @@ export function saveSyncConfig(config: SyncConfig | null): void {
     localStorage.removeItem(SYNC_CONFIG_KEY);
     return;
   }
+  const isNewSession = !sessionTokens.serverToken && !!config.serverToken;
   sessionTokens = { serverToken: config.serverToken, serverRefreshToken: config.serverRefreshToken };
   const persisted: PersistedSyncConfig & Partial<Pick<SyncConfig, 'serverToken' | 'serverRefreshToken'>> = { ...config };
   delete persisted.serverToken;
   delete persisted.serverRefreshToken;
   localStorage.setItem(SYNC_CONFIG_KEY, JSON.stringify(persisted));
+  if (isNewSession) for (const fn of sessionListeners) fn();
 }
 
 /**

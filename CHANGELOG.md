@@ -15,6 +15,7 @@ Format orientiert sich an [Keep a Changelog](https://keepachangelog.com/de/1.0.0
 
 ### Behoben
 
+- Web-App: Nach einem Neuladen der Seite fehlten auf der zuerst angezeigten Seite alle Fotos, bis man einen anderen Bereich öffnete. Die Seite fragte nach dem Foto-Token, bevor die Sitzung wiederhergestellt war, und danach nie wieder. Aus demselben Grund zeigte „Mehr“, bei langsamer Verbindung direkt nach dem Neuladen geöffnet, das Anmeldeformular, obwohl man angemeldet war.
 - KI-Assistenz: Ein KI-Job, den ein Neustart des Servers unterbrochen hat, blieb für immer auf „läuft“. Beim Start beendet der Server solche Jobs jetzt mit einer verständlichen Fehlermeldung; wartende Jobs laufen wie bisher weiter. Unterbrochene Jobs starten nicht von selbst neu, weil Smart-Cart Vorschläge sonst doppelt hinzufügen könnte.
 - Smart-Cart: Dauert die Recherche länger als 3 Minuten, meldet die Web-App keinen Fehler mehr, sondern sagt, dass der Server weiterarbeitet, wann die Vorschläge erscheinen und dass ein zweiter Start sie verdoppeln kann.
 - KI-Assistenz: Eine Anfrage an OpenRouter oder Gemini bricht jetzt nach 120 Sekunden ab. Bisher galt nur das Limit der HTTP-Schicht (je 300 Sekunden für Kopf und Inhalt der Antwort); weil Jobs nacheinander laufen, blockierte ein hängender Anbieter so lange die Jobs aller Konten. Der Job endet mit einer verständlichen Fehlermeldung, der nächste startet sofort.
