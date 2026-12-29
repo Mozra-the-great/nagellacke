@@ -30,6 +30,7 @@ Format orientiert sich an [Keep a Changelog](https://keepachangelog.com/de/1.0.0
 
 ### Geändert
 
+- Vorbereitung für die Umstellung der Web-App auf Svelte 5 und den Baukasten `kern` (#468). An der Oberfläche ändert sich noch nichts, der Build ist unverändert. Installation und Update laden dafür eine zusätzliche Datei von github.com (öffentlich, ohne Anmeldung, per Prüfsumme in `package-lock.json` festgelegt). Wer den ausgehenden Netzzugriff des Servers einschränkt, muss neben `github.com` auch `release-assets.githubusercontent.com` erlauben.
 - Sicherheit: Der Server schreibt seinen API-Schlüssel beim ersten Start nicht mehr ins Log, sondern nennt nur die Datei (`data/.api_key`, im Container `/data/.api_key`) und wie man sie liest. Der Schlüssel ist ein De-facto-Root-Zugang, und das Log ist auch über `GET /api/logs` abrufbar. Für die Einrichtung wird er nicht gebraucht: Das erste registrierte Konto ist automatisch Admin. **Bestehende Installationen:** Der Schlüssel kann noch in alten Logs stehen; wer sie weitergibt oder zentral sammelt, sollte ihn rotieren (Admin → API-Schlüssel & Update).
 - CI: `claude-review` ist jetzt ein gestaffelter Claude-Review. Agenten mit festem
   Modell in `.claude/agents/review-*.md`: Haiku-Triage, Sonnet für CLAUDE.md- und
