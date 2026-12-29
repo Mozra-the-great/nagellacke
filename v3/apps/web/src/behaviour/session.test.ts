@@ -42,6 +42,24 @@ describe('session (#299, #345)', () => {
     expect(storedText()).not.toContain(ACCESS);
   });
 
+  it('settings opened before the session is back switch to signed in once it is', async () => {
+    let answer = () => {};
+    const { user, server } = await openPage({
+      routes: {
+        ...account(),
+        'POST /api/auth/refresh': () => new Promise((resolve) => { answer = () => resolve({ json: { token: ACCESS } }); }),
+      },
+      storage: SIGNED_IN_BEFORE,
+    });
+    await waitForCall(server, 'POST /api/auth/refresh');
+    await openSection(user, 'Mehr');
+    expect(await screen.findByLabelText('Benutzername')).toBeTruthy();
+
+    answer();
+    expect(await screen.findByText(/Eingeloggt/)).toBeTruthy();
+    expect(screen.queryByLabelText('Benutzername')).toBeNull();
+  });
+
   it('a reload without a valid cookie shows the sign-in form again and says that syncing failed', async () => {
     const { user, server } = await openPage({
       routes: { ...account(), 'POST /api/auth/refresh': { status: 401, json: { error: 'x' } } }, storage: SIGNED_IN_BEFORE,
