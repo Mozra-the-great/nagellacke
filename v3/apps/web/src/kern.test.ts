@@ -36,6 +36,12 @@ describe('design kit dependency (#468)', () => {
     expect(spec).toContain(`/v${entry.version}/`);
   });
 
+  it('may be fetched by npm 12, which blocks URL dependencies by default', () => {
+    expect(readFileSync(path.join(webDir, '../../.npmrc'), 'utf8')).toMatch(/^allow-remote=root$/m);
+    // The image build installs too, and only sees the files it copies.
+    expect(readFileSync(path.join(webDir, '../../Dockerfile'), 'utf8')).toMatch(/^COPY .*\.npmrc .*$/m);
+  });
+
   it('compiles and renders with the installed Svelte', () => {
     expect(render(Stat, { props: { label: 'Lacke', value: 12 } }).body).toContain('Lacke');
     expect(render(Button, { props: { href: '#/x' } }).body).toContain('href="#/x"');
