@@ -13,10 +13,6 @@ Format orientiert sich an [Keep a Changelog](https://keepachangelog.com/de/1.0.0
 - Server: Optionales Tageslimit für alle ausgehenden E-Mails zusammen (`MAIL_DAILY_LIMIT`, standardmäßig aus). Die bisherigen Grenzen gelten pro Konto, Adresse oder IP; viele neue Konten konnten den Server trotzdem beliebig viele Mails verschicken lassen. Das ist ein Problem, wenn der Mailanbieter nur wenige Mails am Tag erlaubt oder andere Postfächer dasselbe Kontingent nutzen. Gezählt wird jeder Versuch über gleitende 24 Stunden, auch über Neustarts hinweg. Ist das Limit erreicht, sagen Bericht, Bestätigungsmail und Testmail das (429); Registrieren und Anmelden gehen weiter. Admin → Server-Einstellungen zeigt den Stand.
 - Mutationstests mit StrykerJS (#498) für die Module, bei denen ein unbemerkter Fehler Zugriff öffnen oder Daten verlieren würde: `mergeData()` und die Löschmarker-Bereinigung in `@nagellacke/core`, im Server Foto-Token und -Zugriff (`photoToken`, `canAccessPhoto()`, `canonicalUsername()`), Re-Auth, Registrierungs-Proof-of-Work, Passkeys, Konto-Mails, Berichtsempfänger und Abbestellung, SSRF-Filter, Bild-Metadaten, Log-Maskierung und Aufbewahrung. Mutanten, die kein Test bemerkt, wurden mit Tests erschlagen (rund 650 Überlebende am Anfang, jetzt 0, 100 % in jedem Modul); wirklich gleichwertige sind mit Begründung im Code ausgenommen. `npm run test:mutation` in `v3/`; in der CI läuft auf Pull Requests ein Job `mutation` (nur die geänderten Dateien des Umfangs, kein Pflicht-Check) und wöchentlich `mutation.yml` über den ganzen Umfang.
 
-### Geändert
-
-- Vorbereitung für die Umstellung der Web-App auf Svelte 5 und den Baukasten `kern` (#468). An der Oberfläche ändert sich noch nichts, der Build ist unverändert. Installation und Update laden dafür eine zusätzliche Datei von github.com (öffentlich, ohne Anmeldung, per Prüfsumme in `package-lock.json` festgelegt). Wer den ausgehenden Netzzugriff des Servers einschränkt, muss neben `github.com` auch `release-assets.githubusercontent.com` erlauben.
-
 ### Behoben
 
 - KI-Assistenz: Ein KI-Job, den ein Neustart des Servers unterbrochen hat, blieb für immer auf „läuft“. Beim Start beendet der Server solche Jobs jetzt mit einer verständlichen Fehlermeldung; wartende Jobs laufen wie bisher weiter. Unterbrochene Jobs starten nicht von selbst neu, weil Smart-Cart Vorschläge sonst doppelt hinzufügen könnte.
@@ -34,6 +30,7 @@ Format orientiert sich an [Keep a Changelog](https://keepachangelog.com/de/1.0.0
 
 ### Geändert
 
+- Vorbereitung für die Umstellung der Web-App auf Svelte 5 und den Baukasten `kern` (#468). An der Oberfläche ändert sich noch nichts, der Build ist unverändert. Installation und Update laden dafür eine zusätzliche Datei von github.com (öffentlich, ohne Anmeldung, per Prüfsumme in `package-lock.json` festgelegt). Wer den ausgehenden Netzzugriff des Servers einschränkt, muss neben `github.com` auch `release-assets.githubusercontent.com` erlauben.
 - Sicherheit: Der Server schreibt seinen API-Schlüssel beim ersten Start nicht mehr ins Log, sondern nennt nur die Datei (`data/.api_key`, im Container `/data/.api_key`) und wie man sie liest. Der Schlüssel ist ein De-facto-Root-Zugang, und das Log ist auch über `GET /api/logs` abrufbar. Für die Einrichtung wird er nicht gebraucht: Das erste registrierte Konto ist automatisch Admin. **Bestehende Installationen:** Der Schlüssel kann noch in alten Logs stehen; wer sie weitergibt oder zentral sammelt, sollte ihn rotieren (Admin → API-Schlüssel & Update).
 - CI: `claude-review` ist jetzt ein gestaffelter Claude-Review. Agenten mit festem
   Modell in `.claude/agents/review-*.md`: Haiku-Triage, Sonnet für CLAUDE.md- und
