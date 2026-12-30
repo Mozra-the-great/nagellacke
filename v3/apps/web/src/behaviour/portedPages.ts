@@ -56,3 +56,6 @@ for (const [file, load] of Object.entries(pages)) {
   const name = file.slice('../pages/'.length, -'.svelte'.length);
   vi.doMock(`../pages/${name}.tsx`, () => ({ default: inReact(load, ADAPT[name] ?? ((props) => props)) }));
 }
+
+// Compiled here, before the first test: in a fresh checkout that takes longer than a test waits.
+await Promise.all([...Object.values(pages).map((load) => load()), import('./PortedPage.svelte'), import('@mozra-the-great/kern')]);
