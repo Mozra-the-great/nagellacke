@@ -96,6 +96,41 @@ describe('links from mails', () => {
     expect(server.to('POST /api/auth/password/reset').map((c) => c.body)).toEqual([{ token: TOKEN, password: 'neues-passwort' }]);
   });
 
+  it('removes the passkeys too when asked, and keeps the form when the link is refused', async () => {
+    const route = 'POST /api/auth/password/reset';
+    const { user, server } = await openPage({
+      hash: `#/passwort-neu?token=${TOKEN}`,
+      routes: { [route]: { status: 400, json: { error: 'Link ungültig oder abgelaufen' } } },
+    });
+    const save = await button('Passwort speichern') as HTMLButtonElement;
+    await user.type(screen.getByLabelText(/^Neues Passwort/), 'kurz');
+    await user.type(screen.getByLabelText('Passwort wiederholen'), 'kurz');
+    expect(save.disabled).toBe(true);
+
+    await user.type(screen.getByLabelText(/^Neues Passwort/), '-aber-laenger');
+    await user.type(screen.getByLabelText('Passwort wiederholen'), '-aber-laenger');
+    await user.click(screen.getByRole('checkbox', { name: /Auch alle Passkeys entfernen/ }));
+    await user.click(await button('Passwort speichern'));
+    expect(await screen.findByText('Link ungültig oder abgelaufen')).toBeTruthy();
+
+    server.set({ [route]: { json: { ok: true } } });
+    await user.click(await button('Passwort speichern'));
+    expect(await screen.findByText(/Alle Passkeys dieses Kontos sind entfernt/)).toBeTruthy();
+    expect(server.to(route)[1].body).toEqual({ token: TOKEN, password: 'kurz-aber-laenger', removePasskeys: true });
+
+    await user.click(await button('Zur Anmeldung'));
+    expect(await screen.findByRole('heading', { name: 'Nagellacke' })).toBeTruthy();
+  });
+
+  it('shows why a link was refused', async () => {
+    await openPage({
+      hash: `#/email-bestaetigen?token=${TOKEN}`,
+      routes: { 'POST /api/auth/email/verify': { status: 400, json: { error: 'Link ungültig oder abgelaufen' } } },
+    });
+    expect(await screen.findByText('Link ungültig oder abgelaufen')).toBeTruthy();
+    expect(screen.queryByText(/Adresse bestätigt/)).toBeNull();
+  });
+
   // The token works once. A second request would report the link as spent right after it worked.
   it.each([
     ['#/email-bestaetigen', 'POST /api/auth/email/verify', /Adresse bestätigt/],
@@ -136,6 +171,19 @@ describe('links from mails', () => {
     answer();
     expect(await screen.findByText(/Abbestellt: oma@example\.org/)).toBeTruthy();
     expect(server.to(route).map((c) => c.body.token)).toEqual([TOKEN]);
+  });
+
+  it('lets the reader try again when unsubscribing failed', async () => {
+    const route = 'POST /api/reports/unsubscribe';
+    const { user, server } = await openPage({
+      hash: `#/bericht-abbestellen?token=${TOKEN}`, routes: { [route]: { status: 500, json: { error: 'Speichern fehlgeschlagen' } } },
+    });
+    await user.click(await button('Berichte abbestellen'));
+    expect(await screen.findByText('Speichern fehlgeschlagen')).toBeTruthy();
+    server.set({ [route]: { json: { ok: true } } });
+    await user.click(await button('Berichte abbestellen'));
+    expect(await screen.findByText(/Abbestellt: Diese Adresse bekommt/)).toBeTruthy();
+    expect(screen.queryByText('Speichern fehlgeschlagen')).toBeNull();
   });
 
   it('says so when the unsubscribe link lost its token', async () => {
