@@ -6,11 +6,13 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
+    "check": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
     "preview": "vite preview",
     "test": "vitest run"
   },
   "dependencies": {
-    "@mozra-the-great/kern": "https://github.com/Mozra-the-great/kern/releases/download/v0.20.0/mozra-the-great-kern-0.20.0.tgz",
+    "@fontsource-variable/figtree": "^6.0.0",
+    "@mozra-the-great/kern": "https://github.com/Mozra-the-great/kern/releases/download/v0.21.0/mozra-the-great-kern-0.21.0.tgz",
     "@nagellacke/core": "*",
     "@nagellacke/sync": "*",
     "jszip": "^3.10.2",
@@ -28,6 +30,7 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.4.0",
     "jsdom": "^29.1.1",
+    "svelte-check": "^4.8.2",
     "typescript": "^6.0.3",
     "vite": "^8.4.5",
     "vitest": "^5.1.2"
