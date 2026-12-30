@@ -5,6 +5,7 @@ import {
   getAuditLog, checkUpdate, applyUpdate, getUpdateStatus, rotateApiKey, getServerLogs,
 } from '../utils/admin';
 import type { AdminUser, AdminSettings, AuditEntry, Role, UpdateInfo, UpdateProgress } from '../utils/admin';
+import { mailSenderPlaceholder, mailSenderWarning } from '../utils/mailSender';
 import { saveAiSettings } from '../utils/ai';
 import type { AiProvider, SearchBackend } from '../utils/ai';
 import BrandingSection from '../components/BrandingSection';
@@ -139,6 +140,8 @@ export default function AdminPage() {
   const [aiTestStatus, setAiTestStatus] = useState<Status>('idle');
   const [aiTestError, setAiTestError] = useState('');
   const [aiTestModel, setAiTestModel] = useState('');
+
+  const senderWarning = mailSenderWarning(settings?.smtp);
 
   const loadSettings = () => {
     getSettings().then((s) => {
@@ -517,8 +520,24 @@ export default function AdminPage() {
         </label>
         <label className={styles.field}>
           <span>Absender (From)</span>
-          <input value={smtpFrom} onChange={(e) => setSmtpFrom(e.target.value)} placeholder="nagellacke@example.com" />
+          <input
+            value={smtpFrom}
+            onChange={(e) => setSmtpFrom(e.target.value)}
+            placeholder={mailSenderPlaceholder(settings?.smtp)}
+            aria-invalid={senderWarning ? true : undefined}
+            aria-describedby={senderWarning ? 'smtp-sender-warning' : undefined}
+          />
         </label>
+        {/* Always in the page, so that a warning that appears after saving is read out. */}
+        <div role="status" id="smtp-sender-warning">
+          {senderWarning && (
+            <div className={styles.warningBanner}>
+              <div style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
+                <strong>{senderWarning.title}</strong> {senderWarning.cause} {senderWarning.remedy}
+              </div>
+            </div>
+          )}
+        </div>
         <label className={styles.field}>
           <span>TLS (Port 465)</span>
           <div className={styles.segmented}>
