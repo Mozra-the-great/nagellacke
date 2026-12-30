@@ -38,6 +38,12 @@ version: 2
 # ignore once tsup (or whatever replaces it for declaration output) supports TS 7.
 # TypeScript 6 is not ignored; it arrives as its own PR.
 #
+# jsdom (tests of apps/web only) stays on 29.x: jsdom 30 and later need Node 24.15, the
+# project supports Node from 24.11 on, so nodeRange.test.ts fails (#551). The rule uses
+# update-types and not versions on purpose: "versions" would also hold back security
+# updates, "update-types" applies to version updates only. Minor/patch updates of 29.x
+# still arrive. Remove the rule when the Node minimum rises to 24.15 or later.
+#
 # Dependabot cannot read repository secrets, so claude-review skips its PRs
 # (`github.actor != 'dependabot[bot]'`); a skipped required check counts as passing.
 updates:
@@ -63,6 +69,9 @@ updates:
       # tsup cannot emit declarations with TypeScript 7 - see the header comment.
       - dependency-name: "typescript"
         versions: [">=7.0.0"]
+      # jsdom 30+ needs Node 24.15 - see the header comment.
+      - dependency-name: "jsdom"
+        update-types: ["version-update:semver-major"]
     groups:
       npm-minor-patch:
         update-types:
