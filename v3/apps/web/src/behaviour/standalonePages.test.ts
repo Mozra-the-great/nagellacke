@@ -56,7 +56,9 @@ describe('pages with an address of their own', () => {
     expect(document.querySelector('#root b, #root script, #root img')).toBeNull();
     expect((window as unknown as { pwned?: number }).pwned).toBeUndefined();
 
-    const web = screen.getByRole('link', { name: 'https://example.org/x' });
+    // The name may go on, e.g. to say that the link opens a new tab.
+    const web = screen.getByRole('link', { name: /^https:\/\/example\.org\/x/ });
+    expect(web.getAttribute('href')).toBe('https://example.org/x');
     expect(web.getAttribute('rel')).toContain('noopener');
     expect(screen.getByRole('link', { name: 'a@b.de' }).getAttribute('href')).toBe('mailto:a@b.de');
   });
@@ -69,6 +71,13 @@ describe('pages with an address of their own', () => {
     // Prose may name the rule; only uses count: the JSX attribute, the Svelte tag, the DOM property.
     const raw = /dangerouslySetInnerHTML\s*[=:]|\{@html\b|\.(inner|outer)HTML\s*=|insertAdjacentHTML\(/;
     expect(files.filter((f) => raw.test(readFileSync(path.join(src, f), 'utf8')))).toEqual([]);
+  });
+
+  it('says so when the server has no such page', async () => {
+    const { user } = await openPage({ hash: '#/datenschutz', routes: { 'GET /api/legal': { json: { impressum: null, datenschutz: null } } } });
+    expect(await screen.findByText(/auf diesem Server nicht hinterlegt/)).toBeTruthy();
+    await user.click(screen.getByRole('link', { name: /Zurück zur App/ }));
+    expect(await screen.findByRole('heading', { name: 'Nagellacke' })).toBeTruthy();
   });
 
   it('ignores an unknown address', async () => {
