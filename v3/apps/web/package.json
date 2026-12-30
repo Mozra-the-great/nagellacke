@@ -12,7 +12,7 @@
   },
   "dependencies": {
     "@fontsource-variable/figtree": "^6.0.0",
-    "@mozra-the-great/kern": "https://github.com/Mozra-the-great/kern/releases/download/v0.20.0/mozra-the-great-kern-0.20.0.tgz",
+    "@mozra-the-great/kern": "https://github.com/Mozra-the-great/kern/releases/download/v0.21.0/mozra-the-great-kern-0.21.0.tgz",
     "@nagellacke/core": "*",
     "@nagellacke/sync": "*",
     "jszip": "^3.10.2",
