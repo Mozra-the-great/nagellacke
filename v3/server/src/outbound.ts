@@ -140,7 +140,7 @@ function inV6(value: bigint, network: string, bits: number): boolean {
 
 function bigToV4(low32: bigint): string {
   const n = Number(low32 & 0xffffffffn);
-  return [n >>> 24, (n >>> 16) & 255, (n >>> 8) & 255, n & 255].join('.');
+  return [n >>> 24, (n >> 16) & 255, (n >> 8) & 255, n & 255].join('.');
 }
 
 function isBlockedV6(ip: string): boolean {

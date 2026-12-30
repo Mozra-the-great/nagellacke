@@ -1,6 +1,7 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import { authedFetch, hasPhotoUploadAuth } from './photos';
 import { serverUrl } from './serverBase';
+import { onServerSession } from '../useAppData';
 import { onApiKeyInvalidated } from './apiKey';
 
 /**
@@ -108,6 +109,11 @@ export function clearPhotoToken(): void {
 // Re-mint on the surviving credential instead of serving a dead `?t=` for the
 // rest of the token's hour-long TTL (#330).
 onApiKeyInvalidated(clearPhotoToken);
+
+// The first page after a reload is on screen before the session is restored, so its own
+// ensurePhotoToken() found no credential. Ask again once there is one, but only if
+// something on screen shows photos; every other page asks when it opens.
+onServerSession(() => { if (listeners.size > 0) void ensurePhotoToken(); });
 
 /**
  * Returns `photoUrl` and makes the calling component re-render once the token

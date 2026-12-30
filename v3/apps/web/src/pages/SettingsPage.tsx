@@ -64,6 +64,16 @@ export default function SettingsPage({ appData, role, onAuthChange }: SettingsPa
   const [configSaveError, setConfigSaveError] = useState('');
   const [newCatLabel, setNewCatLabel] = useState('');
 
+  // Opened while the session was still being restored after a reload: the copies above
+  // were taken without a token and would keep offering the sign-in form.
+  useEffect(() => {
+    if (!appData.sessionRestored || serverToken) return;
+    const restored = loadSyncConfig();
+    if (!restored?.serverToken) return;
+    setConfig(restored);
+    setServerToken(restored.serverToken);
+  }, [appData.sessionRestored]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const applyLoginTokens = (token: string, refreshToken: string | undefined) => {
     // Stores the session and syncs — or, on a public instance with a collection
     // already in this browser, first asks whether to take it along (#324 S16).

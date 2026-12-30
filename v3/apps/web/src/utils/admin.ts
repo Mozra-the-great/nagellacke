@@ -22,6 +22,11 @@ export interface AdminSettings {
     secure?: boolean;
     hasPassword: boolean;
     source: 'panel' | 'env' | 'default';
+    /** The sender mails really use (#554); null while mail is not configured, absent on an older server. */
+    effectiveFrom?: string | null;
+    fromSource?: 'panel' | 'env' | 'user' | null;
+    /** German, user-facing: why no mail can be sent with that sender. */
+    fromProblem?: string | null;
   };
   /** Announcement of a new address; null = none, absent on an older server. */
   movingNotice?: { url: string; date?: string } | null;
