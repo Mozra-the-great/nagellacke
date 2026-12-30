@@ -36,7 +36,7 @@ import type { SearchBackend } from './websearch';
 import { assertPublicOutboundUrl, OutboundBlockedError } from './outbound';
 import { generateReportHtml, getPeriodBounds } from './report';
 import { parseMovingNotice } from './movingNotice';
-import { isEmailConfigured, sendHtmlEmail, sendTestEmail } from './email';
+import { isEmailConfigured, mailSender, senderProblem, senderStartupWarning, sendHtmlEmail, sendTestEmail } from './email';
 import { MAIL_LIMIT_MESSAGE, MailLimitError, mailLimitReached, mailLimitStatus, parseMailDailyLimit } from './mailLimit';
 import { generateTotpSecret, buildOtpauthUri, verifyTotpCode, generateRecoveryCodes } from './totp';
 import { signPhotoToken, verifyPhotoToken } from './photoToken';
@@ -1347,6 +1347,7 @@ export async function buildApp(
       ? 'panel' : (process.env.ALLOW_REGISTRATION !== undefined ? 'env' : 'default');
     const smtp = settings.smtp;
     const smtpPort = smtp?.port || Number.parseInt(process.env.SMTP_PORT ?? '587', 10);
+    const sender = mailSender();
     return {
       allowRegistration: settings.allowRegistration ?? envAllowRegistration,
       allowRegistrationSource,
@@ -1358,6 +1359,12 @@ export async function buildApp(
         secure: smtp?.secure ?? (smtpPort === 465),
         hasPassword: !!(smtp?.pass || process.env.SMTP_PASS),
         source: smtp ? 'panel' : (process.env.SMTP_HOST ? 'env' : 'default'),
+        // The sender mails really use, which `from` does not show when it is the SMTP user (#554).
+        // `fromProblem` is a German sentence while no mail can be sent with it. All three are null
+        // while mail is not configured.
+        effectiveFrom: sender?.from ?? null,
+        fromSource: sender?.source ?? null,
+        fromProblem: sender?.problem ?? null,
       },
       // MAIL_DAILY_LIMIT (env only) and what the last 24 hours used of it; null = no limit.
       mailLimit: mailLimitStatus(),
@@ -1393,7 +1400,9 @@ export async function buildApp(
 
   // POST /api/admin/settings — `smtp.pass` omitted means "keep current value",
   // the same "undefined means unchanged" convention POST /api/ai/settings
-  // already uses.
+  // already uses. A new `smtp.from` must be an address nodemailer can send with (400);
+  // the value already in force is accepted as it is, because the web app always sends the
+  // whole SMTP block and must still be able to save everything else (#554).
   app.post('/api/admin/settings', {
     preHandler: requireAdmin,
     config: { rateLimit: { max: 20, timeWindow: '1 hour' } },
@@ -1457,13 +1466,20 @@ export async function buildApp(
       if (!Number.isFinite(port) || port <= 0 || port > 65535) {
         return reply.code(400).send({ error: 'smtp.port muss eine gültige Portnummer sein' });
       }
+      const from = body.smtp.from !== undefined ? body.smtp.from.trim() : (currentSmtp?.from ?? '');
+      // What GET /api/admin/settings returned as `from`, so the page sends it back unchanged.
+      const shownFrom = (currentSmtp?.from || process.env.SMTP_FROM || '').trim();
+      const fromProblem = from && from !== shownFrom ? senderProblem(from) : null;
+      if (fromProblem) {
+        return reply.code(400).send({ error: `${fromProblem} Möglich ist zum Beispiel mail@example.org oder Name <mail@example.org>.` });
+      }
       next.smtp = {
         host: body.smtp.host !== undefined ? body.smtp.host.trim() : (currentSmtp?.host ?? ''),
         port,
         user: body.smtp.user !== undefined ? body.smtp.user.trim() : (currentSmtp?.user ?? ''),
         // Omitting pass keeps the stored value untouched.
         pass: body.smtp.pass !== undefined ? body.smtp.pass : (currentSmtp?.pass ?? ''),
-        from: body.smtp.from !== undefined ? body.smtp.from.trim() : (currentSmtp?.from ?? ''),
+        from,
         secure: body.smtp.secure !== undefined ? !!body.smtp.secure : currentSmtp?.secure,
       };
     }
@@ -3455,6 +3471,8 @@ async function main() {
     if (isEmailConfigured() && !appBaseUrl()) {
       console.warn('[reports] WARNING: SMTP is configured but no App-URL is set — links in emails (report photos, password reset, address verification) will be broken. Set it under Admin → Server-Einstellungen or via APP_URL.');
     }
+    const senderWarning = senderStartupWarning();
+    if (senderWarning) console.warn(senderWarning);
   } catch (err) {
     console.error(err);
     process.exit(1);

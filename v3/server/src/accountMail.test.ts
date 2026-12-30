@@ -15,6 +15,7 @@ vi.mock('./email', () => ({
   isEmailConfigured: () => smtp.configured,
   sendHtmlEmail: async (to: string, subject: string, html: string) => { sent.push({ to, subject, html }); },
   sendTestEmail: async () => {},
+  mailSender: () => null,
 }));
 
 async function createTestApp() {

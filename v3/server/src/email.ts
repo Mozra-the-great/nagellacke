@@ -1,4 +1,5 @@
 import * as nodemailer from 'nodemailer';
+import MimeNode from 'nodemailer/lib/mime-node';
 import { getServerSettings } from './db';
 import { takeMailSlot } from './mailLimit';
 
@@ -11,6 +12,57 @@ interface SmtpConfig {
   secure: boolean;
 }
 
+/** Where the effective sender comes from: the admin panel, SMTP_FROM, or the SMTP user as a last resort. */
+export type SenderSource = 'panel' | 'env' | 'user';
+
+export interface MailSender {
+  from: string;
+  source: SenderSource;
+  /** German, user-facing: why no mail can be sent with this sender. null = it is usable. */
+  problem: string | null;
+}
+
+function pickSender(user: string): Pick<MailSender, 'from' | 'source'> {
+  const panelFrom = getServerSettings().smtp?.from;
+  if (panelFrom) return { from: panelFrom, source: 'panel' };
+  if (process.env.SMTP_FROM) return { from: process.env.SMTP_FROM, source: 'env' };
+  return { from: user, source: 'user' };
+}
+
+/**
+ * Why nodemailer would refuse `from`, or null. It asks nodemailer's own message builder instead of
+ * a pattern of ours, so display names, quotes, umlauts and IDN are judged exactly as at send time.
+ * A value without any text, such as `<>`, is not refused there but goes out as a bounce, so a
+ * missing envelope sender counts as a problem too.
+ */
+export function senderProblem(from: string): string | null {
+  const message = new MimeNode('text/plain').setHeader('From', from);
+  if (message.getEnvelope().from && !message.getRefusedAddresses().from) return null;
+  return `Der Absender „${from}“ ist keine gültige E-Mail-Adresse.`;
+}
+
+/** The sender every mail of this server uses, or null while mail is not configured. */
+export function mailSender(): MailSender | null {
+  const cfg = getSmtpConfig();
+  if (!cfg) return null;
+  return { ...pickSender(cfg.user), problem: senderProblem(cfg.from) };
+}
+
+/**
+ * The startup log line for an unusable sender, or null. It names the place but not the value:
+ * that may be the SMTP login name, and logs travel further than the admin panel.
+ */
+export function senderStartupWarning(): string | null {
+  const sender = mailSender();
+  if (!sender?.problem) return null;
+  const place = {
+    panel: 'the sender saved under Admin → Server-Einstellungen',
+    env: 'SMTP_FROM',
+    user: 'the SMTP user, used because no sender is set,',
+  }[sender.source];
+  return `[mail] WARNING: no mail can be sent, ${place} is not a valid address. Set a sender such as mail@example.org under Admin → Server-Einstellungen or via SMTP_FROM.`;
+}
+
 /**
  * A panel value (server_settings.json) wins over the corresponding env var
  * per field — see the precedence-rule comment on ServerSettings in db.ts.
@@ -19,13 +71,13 @@ interface SmtpConfig {
  */
 function getSmtpConfig(): SmtpConfig | null {
   const panel = getServerSettings().smtp;
-  const { SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_FROM } = process.env;
+  const { SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS } = process.env;
   const host = panel?.host || SMTP_HOST;
   const user = panel?.user || SMTP_USER;
   const pass = panel?.pass || SMTP_PASS;
   if (!host || !user || !pass) return null;
   const port = panel?.port || parseInt(SMTP_PORT ?? '587', 10);
-  const from = panel?.from || SMTP_FROM || user;
+  const { from } = pickSender(user);
   const secure = panel?.secure ?? (port === 465);
   return { host, port, user, pass, from, secure };
 }
