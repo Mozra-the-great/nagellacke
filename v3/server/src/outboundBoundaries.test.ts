@@ -119,6 +119,8 @@ describe('IPv6 ranges, edge by edge', () => {
     const cases: [string, boolean][] = [
       ['::ffff:8.8.8.8', false], ['::ffff:808:808', false], ['::ffff:127.0.0.1', true], ['::ffff:7f00:1', true],
       ['::ffff:100.64.0.1', true], ['::ffff:100.63.255.255', false],
+      ['::ffff:200.1.1.1', false], ['::ffff:192.168.1.1', true], // first octet above 127: the top bit is not a sign
+      ['::ffff:198.51.100.1', true], ['::ffff:198.51.101.1', false], // blocked by its third octet
       ['64:ff9b::8.8.8.8', false], ['64:ff9b::808:808', false], ['64:ff9b::127.0.0.1', true], ['64:ff9b::a00:1', true],
       ['2002:808:808::1', false], ['2002:808:808::', false], ['2002:7f00:1::1', true], ['2002:a00:1::', true],
       ['2002:ffff:ffff:ffff:ffff:ffff:ffff:ffff', true], // 255.255.255.255 inside 6to4
