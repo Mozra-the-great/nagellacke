@@ -1,28 +1,30 @@
 <script lang="ts">
-  import type { AppData } from '@nagellacke/core';
-  import StatsPage from '../pages/StatsPage.svelte';
-  import { demoData } from './demoData';
+  import type { Component } from 'svelte';
+  import { Link } from '@mozra-the-great/kern';
+  import { fetchInstanceConfig } from '../utils/instance';
+  import { applyInstanceAccent } from '../theme/instanceAccent';
 
-  const KEY = 'nagellacke_v3_data';
-  const empty: AppData = { polishes: [], customCats: [], manicures: [], stickers: [] };
-  const demo = new URLSearchParams(location.search).has('demo');
+  const pages = import.meta.glob<Component<{ demo: boolean }>>('./pages/*.svelte', { eager: true, import: 'default' });
+  const params = new URLSearchParams(location.search);
+  const demo = params.has('demo');
+  const page = pages[`./pages/${params.get('page')}.svelte`];
+  const names = Object.keys(pages).map((file) => file.slice('./pages/'.length, -'.svelte'.length));
 
-  /** Only reads: the running app next to this page stays the owner of the data. */
-  function load(): AppData {
-    if (demo) return demoData;
-    try {
-      return { ...empty, ...(JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<AppData>) };
-    } catch {
-      return empty;
-    }
-  }
-
-  let data = $state.raw(load());
+  // The accent as the app gets it from its server; ?accent=0a7d5c tries one out.
+  const accent = params.get('accent');
+  if (accent) applyInstanceAccent(`#${accent}`);
+  else if (!demo) void fetchInstanceConfig().then((config) => applyInstanceAccent(config?.branding.accentColor ?? null));
 </script>
 
-<!-- Fires when the app in another tab saves, so both can be compared side by side. -->
-<svelte:window onstorage={(e) => { if (e.key === KEY) data = load(); }} />
-
 <main>
-  <StatsPage {data} />
+  {#if page}
+    {@const Page = page}
+    <Page {demo} />
+  {:else}
+    <ul>
+      {#each names as name (name)}
+        <li><Link href="?page={name}">{name}</Link> (<Link href="?page={name}&demo">{name}, demo</Link>)</li>
+      {/each}
+    </ul>
+  {/if}
 </main>

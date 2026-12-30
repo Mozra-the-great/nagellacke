@@ -2,6 +2,7 @@
   import { Card, EmptyState, Rating, Stat, VisuallyHidden } from '@mozra-the-great/kern';
   import type { AppData, Polish } from '@nagellacke/core';
   import BarList from '../components/BarList.svelte';
+  import Page from '../components/Page.svelte';
   import Swatch from '../components/Swatch.svelte';
   import { collectStats } from '../utils/stats';
 
@@ -16,9 +17,7 @@
   ].filter((chart) => chart.bars.length > 0));
 </script>
 
-<div class="page">
-  <h2>Statistik</h2>
-
+<Page title="Statistik">
   <div class="figures">
     <Stat class="figure" label="Lacke" value={stats.owned} />
     <Stat class="figure" label="Sticker" value={stats.stickers} />
@@ -72,22 +71,9 @@
       {/if}
     </div>
   {/if}
-</div>
+</Page>
 
 <style>
-  .page {
-    display: grid;
-    gap: var(--k-space-5);
-    max-width: var(--k-width-page);
-    margin-inline: auto;
-    padding: var(--k-space-6) var(--k-space-4) var(--k-space-8);
-  }
-  h2 {
-    margin: 0;
-    font-size: var(--k-text-xl);
-    font-weight: var(--k-weight-display);
-    line-height: 1.2;
-  }
   .figures {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -134,7 +120,7 @@
     font-size: var(--k-text-sm);
   }
   @media (max-width: 480px) {
-    .page :global(.figure) {
+    .figures :global(.figure) {
       padding: var(--k-space-4) var(--k-space-3);
     }
     .top li > :global(:last-child) {
